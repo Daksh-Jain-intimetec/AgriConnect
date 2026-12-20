@@ -56,7 +56,10 @@ public class InMemoryUserRepository implements UserRepository {
 
     @Override
     public Page<UserAccount> search(UserSearch search, PageRequest pageRequest) {
-        List<UserAccount> all = List.copyOf(store.values());
+        List<UserAccount> all = store.values().stream()
+                .filter(u -> search.role() == null || u.hasRole(search.role()))
+                .filter(u -> search.status() == null || u.status() == search.status())
+                .toList();
         return new Page<>(all, pageRequest.page(), pageRequest.size(), all.size());
     }
 

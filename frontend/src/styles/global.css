@@ -534,3 +534,70 @@ a {
     font-weight: 600;
   }
 }
+
+/* ---------- master data (Phase 3) */
+.list-editor {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+
+.list-editor legend {
+  font-weight: 600;
+  padding: 0 var(--space-2);
+}
+
+.list-editor__row {
+  display: grid;
+  grid-template-columns: repeat(var(--list-columns, 4), minmax(0, 1fr)) auto;
+  gap: 0 var(--space-4);
+  align-items: start;
+  border-bottom: 1px dashed var(--color-border);
+  margin-bottom: var(--space-4);
+}
+
+.list-editor__remove {
+  margin-top: 2.2rem;
+}
+
+.subpanel {
+  border-top: 2px solid var(--color-border);
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+}
+
+.subpanel__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+.checkbox {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+
+.link-list li {
+  margin-bottom: var(--space-2);
+}
+
+h1 small {
+  font-size: 0.6em;
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+@media (max-width: 40rem) {
+  .list-editor__row {
+    grid-template-columns: 1fr;
+  }
+
+  .list-editor__remove {
+    margin-top: 0;
+    margin-bottom: var(--space-4);
+  }
+}

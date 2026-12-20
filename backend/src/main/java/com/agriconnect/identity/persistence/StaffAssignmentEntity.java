@@ -16,14 +16,20 @@ public class StaffAssignmentEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "user_id", nullable = false, updatable = false)
     private Long userId;
 
-    @Column(name = "centre_id", nullable = false)
+    @Column(name = "centre_id", nullable = false, updatable = false)
     private Long centreId;
 
     @Column(nullable = false)
     private boolean active;
+
+    @Column(name = "can_manage_rates", nullable = false)
+    private boolean canManageRates;
+
+    @Column(name = "assigned_by")
+    private Long assignedBy;
 
     @Column(name = "assigned_at", nullable = false)
     private LocalDateTime assignedAt;
@@ -43,5 +49,10 @@ public class StaffAssignmentEntity {
     public Long getCentreId() { return centreId; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
+    public boolean isCanManageRates() { return canManageRates; }
+    public void setCanManageRates(boolean canManageRates) { this.canManageRates = canManageRates; }
+    public Long getAssignedBy() { return assignedBy; }
+    public void setAssignedBy(Long assignedBy) { this.assignedBy = assignedBy; }
     public LocalDateTime getAssignedAt() { return assignedAt; }
+    public void setAssignedAt(LocalDateTime assignedAt) { this.assignedAt = assignedAt; }
 }

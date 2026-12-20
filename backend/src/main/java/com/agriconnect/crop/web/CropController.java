@@ -1,7 +1,7 @@
 package com.agriconnect.crop.web;
 
-import com.agriconnect.crop.domain.Crop;
 import com.agriconnect.crop.domain.CropRepository;
+import com.agriconnect.crop.web.CropDtos.CropView;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -18,11 +18,5 @@ public class CropController {
     @GetMapping("/api/crops")
     public List<CropView> activeCrops() {
         return crops.findAllActive().stream().map(CropView::from).toList();
-    }
-
-    public record CropView(long id, String code, String name, String unit) {
-        static CropView from(Crop crop) {
-            return new CropView(crop.id(), crop.code(), crop.name(), crop.unit());
-        }
     }
 }

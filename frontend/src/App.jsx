@@ -9,13 +9,19 @@ import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.jsx';
 import LoginPage from './pages/auth/LoginPage.jsx';
 import RegisterPage from './pages/auth/RegisterPage.jsx';
 import AdminDashboard from './pages/admin/AdminDashboard.jsx';
+import CentreDetailPage from './pages/admin/CentreDetailPage.jsx';
+import CentreMasterPage from './pages/admin/CentreMasterPage.jsx';
+import CropMasterPage from './pages/admin/CropMasterPage.jsx';
+import SettingsPage from './pages/admin/SettingsPage.jsx';
 import UserManagementPage from './pages/admin/UserManagementPage.jsx';
 import NotFound from './pages/common/NotFound.jsx';
 import PlannedPage from './pages/common/PlannedPage.jsx';
 import FarmerDashboard from './pages/farmer/FarmerDashboard.jsx';
 import LandAndCropsPage from './pages/farmer/LandAndCropsPage.jsx';
 import ProfilePage from './pages/farmer/ProfilePage.jsx';
+import CropAcceptancePage from './pages/manager/CropAcceptancePage.jsx';
 import ManagerDashboard from './pages/manager/ManagerDashboard.jsx';
+import StaffAssignmentPage from './pages/manager/StaffAssignmentPage.jsx';
 import OfficerDashboard from './pages/officer/OfficerDashboard.jsx';
 
 const guarded = (roles, element) => <RequireRole roles={roles}>{element}</RequireRole>;
@@ -41,8 +47,14 @@ export default function App() {
         <Route path="/farmer/land-and-crops" element={guarded([Roles.FARMER], <LandAndCropsPage />)} />
         <Route path="/officer" element={guarded([Roles.OFFICER], <OfficerDashboard />)} />
         <Route path="/manager" element={guarded([Roles.MANAGER], <ManagerDashboard />)} />
+        <Route path="/manager/crops" element={guarded([Roles.MANAGER], <CropAcceptancePage />)} />
+        <Route path="/manager/staff" element={guarded([Roles.MANAGER], <StaffAssignmentPage />)} />
         <Route path="/admin" element={guarded([Roles.ADMIN], <AdminDashboard />)} />
         <Route path="/admin/users" element={guarded([Roles.ADMIN], <UserManagementPage />)} />
+        <Route path="/admin/crops" element={guarded([Roles.ADMIN], <CropMasterPage />)} />
+        <Route path="/admin/centres" element={guarded([Roles.ADMIN], <CentreMasterPage />)} />
+        <Route path="/admin/centres/:centreId" element={guarded([Roles.ADMIN], <CentreDetailPage />)} />
+        <Route path="/admin/settings" element={guarded([Roles.ADMIN], <SettingsPage />)} />
         {plannedPages().map((page) => (
           <Route
             key={page.to}

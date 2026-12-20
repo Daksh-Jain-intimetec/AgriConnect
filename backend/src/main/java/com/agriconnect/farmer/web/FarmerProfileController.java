@@ -97,6 +97,6 @@ public class FarmerProfileController {
     }
 
     private Map<Long, String> cropNames() {
-        return crops.findAllActive().stream().collect(Collectors.toMap(Crop::id, Crop::name, (a, b) -> a));
+        return crops.findAll().stream().collect(Collectors.toMap(Crop::id, Crop::name, (a, b) -> a));
     }
 }
