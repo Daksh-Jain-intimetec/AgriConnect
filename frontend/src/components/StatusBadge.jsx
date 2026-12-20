@@ -8,6 +8,11 @@ const TONES = {
   INACTIVE: ['muted', '○'],
   REJECTED: ['danger', '✕'],
   CANCELLED: ['muted', '✕'],
+  CURRENT: ['success', '●'],
+  SCHEDULED: ['info', '◷'],
+  ENDED: ['muted', '○'],
+  ACCEPTING: ['success', '✓'],
+  NOT_ACCEPTING: ['muted', '○'],
 };
 
 export function humanise(value) {

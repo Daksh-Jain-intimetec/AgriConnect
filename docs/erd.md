@@ -15,7 +15,9 @@ erDiagram
     farmer_profiles ||--o{ farmer_crops : declares
     crops ||--o{ farmer_crops : "declared as"
 
-    procurement_centres ||--o{ centre_crop_configs : accepts
+    procurement_centres ||--o{ centre_crops : accepts
+    crops ||--o{ centre_crops : "accepted at"
+    procurement_centres ||--o{ centre_crop_configs : "rate schedule"
     crops ||--o{ centre_crop_configs : "rated in"
 
     procurement_centres ||--o{ procurement_slots : offers
@@ -57,3 +59,8 @@ erDiagram
 | One payment per procurement; idempotent status changes | `uk_payment_procurement`, `uk_psh_idempotency` |
 | Advisor weights add up to 100 | `ck_rule_weights` |
 | Unique email, mobile, centre code, crop code, booking reference | `uk_*` |
+| One acceptance row per centre and crop | `uk_centre_crops` |
+| Rate positive, end date not before start, priority not negative | `ck_ccc_rate`, `ck_ccc_dates`, `ck_ccc_priority` |
+
+Rate overlap (FR-3.5) is checked in the service layer while holding a row lock on the matching `centre_crops`
+row, so two people saving rates for the same centre and crop at once cannot both slip through.

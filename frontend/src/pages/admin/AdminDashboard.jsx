@@ -28,9 +28,20 @@ export default function AdminDashboard() {
           <RoleCount key={role} role={role} />
         ))}
       </div>
-      <p>
-        <Link to="/admin/users">Manage users and roles</Link>
-      </p>
+      <ul className="link-list">
+        <li>
+          <Link to="/admin/users">Manage users and roles</Link>
+        </li>
+        <li>
+          <Link to="/admin/crops">Crop master</Link> – crops and their quality parameters
+        </li>
+        <li>
+          <Link to="/admin/centres">Centre master</Link> – centres, crop acceptance, rates and staff
+        </li>
+        <li>
+          <Link to="/admin/settings">Shared configuration</Link>
+        </li>
+      </ul>
     </>
   );
 }
