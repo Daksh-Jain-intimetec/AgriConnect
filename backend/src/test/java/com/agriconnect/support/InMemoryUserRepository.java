@@ -23,6 +23,11 @@ public class InMemoryUserRepository implements UserRepository {
     }
 
     @Override
+    public List<UserAccount> findByIds(java.util.Collection<Long> ids) {
+        return ids.stream().map(store::get).filter(java.util.Objects::nonNull).toList();
+    }
+
+    @Override
     public Optional<UserAccount> findByLogin(String emailOrMobile) {
         String login = emailOrMobile.trim();
         return store.values().stream()

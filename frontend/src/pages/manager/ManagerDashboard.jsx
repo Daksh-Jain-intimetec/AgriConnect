@@ -3,6 +3,8 @@ import { useAuth } from '../../auth/AuthContext.jsx';
 import DataTable from '../../components/DataTable.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { useApiData } from '../../hooks/useApiData.js';
+import CentrePicker from '../../components/CentrePicker.jsx';
+import { TodayAtCentre } from '../officer/OfficerDashboard.jsx';
 
 export default function ManagerDashboard() {
   const { user } = useAuth();
@@ -28,21 +30,21 @@ export default function ManagerDashboard() {
           ]}
         />
         <p className="actions">
+          <Link to="/manager/slots">Slots and capacity</Link>
+          <Link to="/manager/bookings">Bookings</Link>
           <Link to="/manager/crops">Crop acceptance and rates</Link>
           <Link to="/manager/staff">Staff assignment</Link>
         </p>
       </section>
-      <div className="cards">
-        {['Capacity and reserved quantity', 'Arrivals', 'Queue progress', 'Procurement summary'].map((title) => (
-          <section key={title} className="card card--muted">
-            <h2>{title}</h2>
-            <p className="metric">
-              <strong>—</strong>
-            </p>
-            <p>Fills in as slots, bookings and procurement are delivered (Phases 4 to 6).</p>
-          </section>
-        ))}
-      </div>
+      <section className="panel" aria-labelledby="today">
+        <h2 id="today">Today at the counter</h2>
+        <p className="actions">
+          <Link to="/officer/arrivals">Arrivals</Link>
+          <Link to="/officer/check-in">Check in by reference</Link>
+          <Link to="/officer/queue">Queue</Link>
+        </p>
+        <CentrePicker>{(centre) => <TodayAtCentre key={centre.id} centre={centre} />}</CentrePicker>
+      </section>
     </>
   );
 }

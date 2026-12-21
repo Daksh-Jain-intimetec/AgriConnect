@@ -601,3 +601,155 @@ h1 small {
     margin-bottom: var(--space-4);
   }
 }
+
+/* ---------------------------------------------------------------- bookings and centre operations */
+.reference {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1.25rem;
+  margin: 0;
+}
+
+.details dt {
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.details dd {
+  margin: 0;
+}
+
+.token {
+  font-size: 3.5rem;
+  font-weight: 800;
+  line-height: 1;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.token--small {
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+.timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.timeline li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--color-border);
+}
+
+.timeline__reason {
+  flex-basis: 100%;
+  font-style: italic;
+}
+
+.slot-picker {
+  border: 0;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+
+.slot-picker legend {
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.slot-picker__day h3 {
+  font-size: 1rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.slot-picker__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.5rem;
+}
+
+.slot-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.slot-option input {
+  grid-row: span 3;
+  align-self: center;
+}
+
+.slot-option__time {
+  font-weight: 700;
+}
+
+.slot-option--chosen {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary) inset;
+}
+
+.slot-option:focus-within {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.choice-group {
+  border: 0;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+
+.choice-group legend {
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.weekday-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.queue-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.queue-bar p {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.queue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.reason-action {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 24rem;
+  margin: 0.5rem 0;
+}

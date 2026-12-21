@@ -31,6 +31,11 @@ public class JpaCentreCropRepository implements CentreCropRepository {
     }
 
     @Override
+    public List<CentreCrop> findAcceptingCrop(long cropId) {
+        return jpa.findByCropIdAndAcceptingTrue(cropId).stream().map(JpaCentreCropRepository::toDomain).toList();
+    }
+
+    @Override
     public CentreCrop lock(long centreId, long cropId) {
         Optional<CentreCropEntity> locked = jpa.lockByCentreIdAndCropId(centreId, cropId);
         if (locked.isPresent()) {

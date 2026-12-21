@@ -61,5 +61,39 @@ Rate error codes: `RATE_OVERLAP` (same-priority dates clash), `RATE_IN_EFFECT` (
 rate), `RATE_CANCELLED`. Deductions: `PERCENT` is a percentage of gross (below 100); `FIXED_PER_UNIT` is rupees per
 unit (below the rate).
 
+## Phase 4: slots and booking
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/centres/{id}/slots?cropId=&from=&to=` | assigned staff, ADMIN | All slots in up to 62 days, with capacity, reserved, remaining, status |
+| POST | `/api/centres/{id}/slots/plan` | centre's manager, ADMIN | `{cropId, from, to, weekdays:[MONDAY…], windows:[{start,end}], capacity}` → `{created, skipped}`; existing or started windows are skipped |
+| PUT | `/api/centres/{id}/slots/{slotId}/capacity` | centre's manager, ADMIN | `{capacity}`; never below what is booked |
+| POST | `/api/centres/{id}/slots/{slotId}/close` / `reopen` / `remove` | centre's manager, ADMIN | Close keeps bookings (FR-4.8); remove only when nothing is booked |
+| GET | `/api/directory/centres?cropId=&district=&q=` | signed in | Active centres accepting the crop, with today's rate and open slots in the next 30 days |
+| GET | `/api/directory/centres/{id}/slots?cropId=&from=&to=` | signed in | Bookable slots (open, not started, space left, rate set) with the rate for that date |
+| POST | `/api/bookings` | FARMER | `{slotId, quantity}` → 201 booking details. The farmer comes from the token |
+| GET | `/api/bookings/my?status=&page=&size=` | FARMER | Own bookings, newest slot first |
+| GET | `/api/bookings/{id}` | owner farmer, centre staff, ADMIN | Booking, queue token, inspection, history and the actions the caller may take; 404 for anyone else |
+| POST | `/api/bookings/{id}/cancel` | owner until the cut-off; centre's manager or ADMIN with `{reason}` | Releases the reserved quantity |
+| GET | `/api/centres/{id}/bookings?date=&status=&q=&page=&size=` | assigned staff, ADMIN | `q` matches a reference, or part of a farmer name or mobile |
+
+Booking error codes: `INSUFFICIENT_CAPACITY`, `ALREADY_BOOKED`, `SLOT_CLOSED`, `SLOT_STARTED`, `SLOT_FULL`,
+`NO_RATE`, `NOT_ACCEPTING`, `CANCELLATION_CLOSED`, `INVALID_STATUS_TRANSITION`, `BOOKING_CHANGED`.
+
+## Phase 5: centre operations
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/bookings/by-reference/{ref}` | assigned staff, ADMIN | Case-insensitive; `AC-` prefix optional; only bookings at the caller's centres |
+| POST | `/api/queue/check-in/{bookingId}` | assigned staff, ADMIN | Booking must be CONFIRMED and for today → 201 with the token number |
+| GET | `/api/centres/{id}/queue?date=` | assigned staff, ADMIN | The day's tokens in order, each with its booking |
+| POST | `/api/centres/{id}/queue/call-next` | assigned staff, ADMIN | Calls the lowest waiting token; `QUEUE_EMPTY` if none |
+| POST | `/api/queue/{entryId}/call` / `start` | assigned staff, ADMIN | Call one specific token / mark it at the counter |
+| POST | `/api/queue/{entryId}/no-show` | assigned staff, ADMIN | `{reason}` required; token and booking become NO_SHOW |
+| POST | `/api/bookings/{id}/no-show` | assigned staff, ADMIN | `{reason}`; for a confirmed booking that never arrived, after its slot ends |
+| POST | `/api/inspections` | assigned staff, ADMIN | `{bookingId, actualQuantity, acceptedQuantity, decision, observations:{key:value}, grade?, remarks?}`; token must be called |
+| GET | `/api/bookings/{id}/inspections` | owner farmer, centre staff, ADMIN | Inspection attempts |
+| GET | `/api/centres/{id}/day-summary?date=` | assigned staff, ADMIN | Booking counts by status and queue counts by status |
+
 Status codes: 400 validation, 401 not signed in / expired / inactive, 403 wrong role or not the owner,
 404 not found, 409 conflict (duplicate, concurrent edit, invalid transition).

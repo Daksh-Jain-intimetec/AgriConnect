@@ -9,6 +9,8 @@ import com.agriconnect.shared.domain.Page;
 import com.agriconnect.shared.domain.PageRequest;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.data.domain.Sort;
@@ -28,6 +30,14 @@ public class JpaUserRepository implements UserRepository {
     @Override
     public Optional<UserAccount> findById(long id) {
         return jpa.findById(id).map(this::toDomain);
+    }
+
+    @Override
+    public List<UserAccount> findByIds(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return jpa.findAllById(ids).stream().map(this::toDomain).toList();
     }
 
     @Override

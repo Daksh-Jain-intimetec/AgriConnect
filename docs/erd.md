@@ -64,3 +64,8 @@ erDiagram
 
 Rate overlap (FR-3.5) is checked in the service layer while holding a row lock on the matching `centre_crops`
 row, so two people saving rates for the same centre and crop at once cannot both slip through.
+
+V4 adds `bookings.slot_date` (copied from the slot, which never moves), `procurement_slots.created_by` and
+`updated_at`, and `queue_entries.called_by`. Slot capacity is reserved and released only by conditional UPDATE
+statements, so the `ck_slot_reserved` check is never the first line of defence. Queue numbers are handed out while
+holding a lock on the centre row; `uk_queue_number` backs this up.

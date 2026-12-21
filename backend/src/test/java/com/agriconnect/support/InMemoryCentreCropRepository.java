@@ -23,6 +23,11 @@ public class InMemoryCentreCropRepository implements CentreCropRepository {
     }
 
     @Override
+    public List<CentreCrop> findAcceptingCrop(long cropId) {
+        return store.stream().filter(c -> c.cropId() == cropId && c.accepting()).toList();
+    }
+
+    @Override
     public CentreCrop lock(long centreId, long cropId) {
         locks++;
         return find(centreId, cropId).orElseGet(() -> save(CentreCrop.notAccepting(centreId, cropId), 0));

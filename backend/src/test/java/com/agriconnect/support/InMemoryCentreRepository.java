@@ -17,6 +17,11 @@ public class InMemoryCentreRepository implements CentreRepository {
     private long nextId = 1;
 
     @Override
+    public Optional<Centre> lockById(long id) {
+        return findById(id);
+    }
+
+    @Override
     public Optional<Centre> findById(long id) {
         return Optional.ofNullable(store.get(id));
     }
