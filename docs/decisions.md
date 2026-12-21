@@ -50,3 +50,33 @@ These are seeded as synthetic data so the system runs. They are configuration, n
   officers at that centre only, and cannot remove themselves or another manager.
 * **Shared configuration.** Only known settings are editable, each with a type and range (for example the
   cancellation cut-off is 0–168 hours).
+
+## Design choices made during Phases 4–5
+
+* **Capacity is reserved with one conditional UPDATE** (`reserved_qty + q <= capacity_qty AND status = 'OPEN'`),
+  so two farmers can never take the same remaining quantity (FR-4.6). Tested with 12 parallel bookings against a
+  100-unit slot: exactly 10 of 10 units succeeded.
+* **One active booking per farmer per slot.** The farmer's profile row is locked first in the booking transaction,
+  so a farmer's own parallel requests run one after another.
+* **Slots are planned in bulk** from a date range, weekdays and time windows. Existing windows are skipped, so a
+  plan can be re-run. A booked slot can be closed (bookings stand) but not removed; capacity can never go below
+  what is booked.
+* **A slot is bookable only when a rate covers its date**, the crop is accepted and the centre and crop are active.
+  The rate shown is indicative; Phase 6 takes the rate snapshot at procurement.
+* **Farmer verification does not block booking** in this release, because verification is optional
+  (`farmer.verification.enabled`). It can be made a booking condition later.
+* **Cancellation.** A farmer may cancel a confirmed booking until the cut-off (`booking.cancellation.min-hours-before-slot`,
+  default 12 hours) before the slot starts. After that, or for any reason, the centre's manager or an admin can
+  cancel with a reason the farmer sees. Officers cannot cancel. Cancelling releases capacity.
+* **Booking references** are `AC-` plus 8 random characters without 0/O/1/I, so they reveal nothing about volumes
+  and can be read out over the phone. `slot_date` is copied onto the booking for daily lists.
+* **Check-in only on the slot date, at an assigned centre.** Tokens are numbered per centre per day; the centre row
+  is locked while numbering. Managers can run the counter too.
+* **Call next uses `SKIP LOCKED`**, so officers calling at the same moment each get a different token.
+* **No-show** needs a reason. A checked-in token can be marked no-show until service starts; a booking that never
+  arrived can be marked no-show once its slot has ended. Capacity is not released for no-shows.
+* **Inspection** needs the token to be called. Every configured quality parameter must be entered within its range;
+  `moisture` is also stored in `moisture_percent`. The accepted quantity must match the decision, and remarks are
+  required unless fully accepted. **Re-inspection is off** (FR-7.5): one inspection per booking, never edited.
+* **Live token for farmers** (FR-6.8) is a 15-second refresh of the booking page while checked in; the queue screen
+  refreshes every 15 seconds. Push notifications come with Phase 7.

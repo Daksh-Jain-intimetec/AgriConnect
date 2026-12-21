@@ -3,6 +3,7 @@ import { useAuth } from '../../auth/AuthContext.jsx';
 import { useApiData } from '../../hooks/useApiData.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { ErrorMessage, Loading } from '../../components/PageState.jsx';
+import { formatDate, timeRange } from '../../utils/format.js';
 
 export default function FarmerDashboard() {
   const { user } = useAuth();
@@ -46,10 +47,7 @@ export default function FarmerDashboard() {
             </>
           )}
         </section>
-        <section className="card card--muted" aria-labelledby="bookings-card">
-          <h2 id="bookings-card">Upcoming bookings</h2>
-          <p>Slot booking opens in Phase 4. Your bookings, queue tokens and payments will appear here.</p>
-        </section>
+        <UpcomingBookings />
         <section className="card card--muted" aria-labelledby="readiness-card">
           <h2 id="readiness-card">Readiness check</h2>
           <p>
@@ -59,5 +57,40 @@ export default function FarmerDashboard() {
         </section>
       </div>
     </>
+  );
+}
+
+function UpcomingBookings() {
+  const confirmed = useApiData('/api/bookings/my', { status: 'CONFIRMED', size: 3 });
+  const checkedIn = useApiData('/api/bookings/my', { status: 'CHECKED_IN', size: 3 });
+  const items = [...(checkedIn.data?.items ?? []), ...(confirmed.data?.items ?? [])]
+    .sort((a, b) => `${a.slotDate}${a.startTime}`.localeCompare(`${b.slotDate}${b.startTime}`))
+    .slice(0, 3);
+  return (
+    <section className="card" aria-labelledby="bookings-card">
+      <h2 id="bookings-card">Upcoming bookings</h2>
+      {confirmed.loading || checkedIn.loading ? (
+        <Loading />
+      ) : confirmed.error ? (
+        <ErrorMessage error={confirmed.error} onRetry={confirmed.reload} />
+      ) : items.length ? (
+        <ul className="link-list">
+          {items.map((b) => (
+            <li key={b.id}>
+              <Link to={`/farmer/bookings/${b.id}`}>
+                {formatDate(b.slotDate)}, {timeRange(b.startTime, b.endTime)} at {b.centre.name}
+              </Link>{' '}
+              {b.queue ? <span className="tag">Token {b.queue.number}</span> : <StatusBadge status={b.status} />}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>No upcoming bookings.</p>
+      )}
+      <p className="actions">
+        <Link to="/farmer/book">Book a slot</Link>
+        <Link to="/farmer/bookings">All bookings</Link>
+      </p>
+    </section>
   );
 }

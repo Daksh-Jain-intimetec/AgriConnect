@@ -9,6 +9,9 @@ public interface CentreCropRepository {
 
     Optional<CentreCrop> find(long centreId, long cropId);
 
+    /** Every centre-crop row that currently accepts the crop, at any centre. */
+    List<CentreCrop> findAcceptingCrop(long cropId);
+
     /**
      * Returns the row for this centre and crop, creating it if needed, and holds a write lock on it until the
      * transaction ends. Rate changes for one centre and crop are serialised through this lock.

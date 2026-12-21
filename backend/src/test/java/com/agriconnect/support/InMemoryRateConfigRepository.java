@@ -40,4 +40,8 @@ public class InMemoryRateConfigRepository implements RateConfigRepository {
     public RateConfig seed(RateConfig rate) {
         return save(rate, 0);
     }
+
+    public void clear() {
+        store.clear();
+    }
 }

@@ -23,8 +23,22 @@ import CropAcceptancePage from './pages/manager/CropAcceptancePage.jsx';
 import ManagerDashboard from './pages/manager/ManagerDashboard.jsx';
 import StaffAssignmentPage from './pages/manager/StaffAssignmentPage.jsx';
 import OfficerDashboard from './pages/officer/OfficerDashboard.jsx';
+import ArrivalsPage from './pages/officer/ArrivalsPage.jsx';
+import CheckInPage from './pages/officer/CheckInPage.jsx';
+import InspectionFormPage from './pages/officer/InspectionFormPage.jsx';
+import PendingInspectionsPage from './pages/officer/PendingInspectionsPage.jsx';
+import QueuePage from './pages/officer/QueuePage.jsx';
+import BookSlotPage from './pages/farmer/BookSlotPage.jsx';
+import CentreDirectoryPage from './pages/farmer/CentreDirectoryPage.jsx';
+import FarmerBookingPage from './pages/farmer/FarmerBookingPage.jsx';
+import MyBookingsPage from './pages/farmer/MyBookingsPage.jsx';
+import BookingsPage from './pages/manager/BookingsPage.jsx';
+import SlotPlannerPage from './pages/manager/SlotPlannerPage.jsx';
+import StaffBookingPage from './pages/centre/StaffBookingPage.jsx';
 
 const guarded = (roles, element) => <RequireRole roles={roles}>{element}</RequireRole>;
+// Managers can run the counter at their own centres too; the server checks the assignment either way.
+const CENTRE_STAFF = [Roles.OFFICER, Roles.MANAGER];
 
 function Home() {
   const { user } = useAuth();
@@ -45,7 +59,19 @@ export default function App() {
         <Route path="/farmer" element={guarded([Roles.FARMER], <FarmerDashboard />)} />
         <Route path="/farmer/profile" element={guarded([Roles.FARMER], <ProfilePage />)} />
         <Route path="/farmer/land-and-crops" element={guarded([Roles.FARMER], <LandAndCropsPage />)} />
+        <Route path="/farmer/centres" element={guarded([Roles.FARMER], <CentreDirectoryPage />)} />
+        <Route path="/farmer/book" element={guarded([Roles.FARMER], <BookSlotPage />)} />
+        <Route path="/farmer/bookings" element={guarded([Roles.FARMER], <MyBookingsPage />)} />
+        <Route path="/farmer/bookings/:bookingId" element={guarded([Roles.FARMER], <FarmerBookingPage />)} />
         <Route path="/officer" element={guarded([Roles.OFFICER], <OfficerDashboard />)} />
+        <Route path="/officer/arrivals" element={guarded(CENTRE_STAFF, <ArrivalsPage />)} />
+        <Route path="/officer/check-in" element={guarded(CENTRE_STAFF, <CheckInPage />)} />
+        <Route path="/officer/queue" element={guarded(CENTRE_STAFF, <QueuePage />)} />
+        <Route path="/officer/inspections" element={guarded(CENTRE_STAFF, <PendingInspectionsPage />)} />
+        <Route path="/officer/inspections/:bookingId" element={guarded(CENTRE_STAFF, <InspectionFormPage />)} />
+        <Route path="/centre/bookings/:bookingId" element={guarded([...CENTRE_STAFF, Roles.ADMIN], <StaffBookingPage />)} />
+        <Route path="/manager/slots" element={guarded([Roles.MANAGER], <SlotPlannerPage />)} />
+        <Route path="/manager/bookings" element={guarded([Roles.MANAGER], <BookingsPage />)} />
         <Route path="/manager" element={guarded([Roles.MANAGER], <ManagerDashboard />)} />
         <Route path="/manager/crops" element={guarded([Roles.MANAGER], <CropAcceptancePage />)} />
         <Route path="/manager/staff" element={guarded([Roles.MANAGER], <StaffAssignmentPage />)} />

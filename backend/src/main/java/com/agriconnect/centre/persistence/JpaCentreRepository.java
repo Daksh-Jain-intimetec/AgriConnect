@@ -32,6 +32,11 @@ public class JpaCentreRepository implements CentreRepository {
     }
 
     @Override
+    public Optional<Centre> lockById(long id) {
+        return jpa.lockById(id).map(JpaCentreRepository::toDomain);
+    }
+
+    @Override
     public List<Centre> findAllActive() {
         return jpa.findByActiveTrueOrderByNameAsc().stream().map(JpaCentreRepository::toDomain).toList();
     }

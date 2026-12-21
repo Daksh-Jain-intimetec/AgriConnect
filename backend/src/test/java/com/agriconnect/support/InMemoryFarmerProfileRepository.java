@@ -2,7 +2,9 @@ package com.agriconnect.support;
 
 import com.agriconnect.farmer.domain.FarmerProfile;
 import com.agriconnect.farmer.domain.FarmerProfileRepository;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -14,6 +16,21 @@ public class InMemoryFarmerProfileRepository implements FarmerProfileRepository 
     @Override
     public Optional<FarmerProfile> findByUserId(long userId) {
         return byId.values().stream().filter(p -> p.userId() == userId).findFirst();
+    }
+
+    @Override
+    public Optional<FarmerProfile> findById(long id) {
+        return Optional.ofNullable(byId.get(id));
+    }
+
+    @Override
+    public List<FarmerProfile> findByIds(Collection<Long> ids) {
+        return ids.stream().map(byId::get).filter(java.util.Objects::nonNull).toList();
+    }
+
+    @Override
+    public Optional<FarmerProfile> lockByUserId(long userId) {
+        return findByUserId(userId);
     }
 
     @Override

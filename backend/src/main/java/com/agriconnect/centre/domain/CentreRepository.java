@@ -10,6 +10,9 @@ public interface CentreRepository {
 
     Optional<Centre> findById(long id);
 
+    /** The centre, write-locked until the transaction ends. Used to hand out queue numbers one at a time. */
+    Optional<Centre> lockById(long id);
+
     List<Centre> findAllActive();
 
     List<Centre> findByIds(Collection<Long> ids);

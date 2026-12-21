@@ -44,3 +44,26 @@ Run before each release with the back end and website running. Tick each line; n
 - [ ] As the manager, assign and remove an officer; you cannot remove yourself.
 - [ ] Admin sets the cancellation cut-off to 200: rejected (0–168); 24 is saved.
 - [ ] `audit_logs` has rows for every crop, centre, acceptance, rate, staff and setting change.
+
+## Phases 4–5: booking and centre operations
+
+- [ ] As the manager, plan Wheat slots for next week (Mon–Sat, two windows, capacity 100). Running it again
+      creates 0 and skips them all.
+- [ ] Try a plan with end time before start time and a past start date: both messages show next to the fields.
+- [ ] As a farmer, the centre directory shows the centre with today's rate; Book a slot lists the open slots.
+- [ ] Book 40 in a slot; the slot shows 60 free. Booking the same slot again is refused ("already have a booking").
+- [ ] Booking more than is free is refused with how much is left.
+- [ ] The farmer cancels before the cut-off and the 40 returns to the slot. After the cut-off the Cancel button is
+      gone; the manager can still cancel with a reason, and the farmer sees the reason in the history.
+- [ ] Close a booked slot: it disappears from Book a slot, existing bookings stay; Remove is not offered.
+- [ ] As the officer on the slot date, Arrivals today lists the booking; Check in issues token 1, the next token 2.
+- [ ] Check in by reference with the reference in lower case and without `AC-`: found. A booking for tomorrow
+      shows "only on its slot date" and no Check in button. A cancelled booking says not to check it in.
+- [ ] Queue: Call next calls the lowest token. Mark another token no-show without a reason: refused; with a reason
+      the booking becomes No show.
+- [ ] Open Inspect for the called token. Submitting empty shows every field's message. Moisture above its maximum is
+      refused. Partially accepted with accepted = actual is refused. A valid partial acceptance saves.
+- [ ] The farmer's booking page shows the token while waiting, then the inspection result and remarks.
+- [ ] An officer of another centre gets an access error on this centre's queue and cannot open the booking.
+- [ ] `audit_logs` has rows for slot plans, slot changes, bookings, cancellations, check-ins, calls, no-shows and
+      inspections; `booking_status_history` has each status change with actor and reason.

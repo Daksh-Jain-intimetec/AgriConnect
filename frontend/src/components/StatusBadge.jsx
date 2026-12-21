@@ -13,6 +13,16 @@ const TONES = {
   ENDED: ['muted', '○'],
   ACCEPTING: ['success', '✓'],
   NOT_ACCEPTING: ['muted', '○'],
+  OPEN: ['success', '●'],
+  CLOSED: ['warning', '■'],
+  CHECKED_IN: ['info', '➜'],
+  INSPECTED: ['success', '✓'],
+  NO_SHOW: ['danger', '✕'],
+  WAITING: ['warning', '◷'],
+  CALLED: ['info', '📣'],
+  IN_SERVICE: ['info', '⚖'],
+  ACCEPTED: ['success', '✓'],
+  PARTIALLY_ACCEPTED: ['warning', '◐'],
 };
 
 export function humanise(value) {

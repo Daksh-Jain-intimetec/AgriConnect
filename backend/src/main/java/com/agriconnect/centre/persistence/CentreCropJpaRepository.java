@@ -12,6 +12,8 @@ public interface CentreCropJpaRepository extends JpaRepository<CentreCropEntity,
 
     List<CentreCropEntity> findByCentreId(Long centreId);
 
+    List<CentreCropEntity> findByCropIdAndAcceptingTrue(Long cropId);
+
     Optional<CentreCropEntity> findByCentreIdAndCropId(Long centreId, Long cropId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
