@@ -89,7 +89,7 @@ public class CentreStaffService {
         if (existing.filter(StaffAssignment::active).isPresent()) {
             throw new ConflictException("ALREADY_ASSIGNED", target.fullName() + " is already assigned here.");
         }
-        StaffAssignment saved = assignments.save(existing.map(a -> a.reactivate(rates))
+        StaffAssignment saved = assignments.save(existing.map(a -> a.reactivate(rates, a.canManagePayments() && rates))
                 .orElseGet(() -> StaffAssignment.assign(userId, centreId, rates)), actor.userId());
         audit.record(AuditEntry.of(actor.userId(), "STAFF_ASSIGNED", "StaffAssignment", saved.id())
                 .withChange(null, Map.of("userId", userId, "centreId", centreId, "role", role.name(),
@@ -131,6 +131,28 @@ public class CentreStaffService {
         audit.record(AuditEntry.of(actor.userId(), rates ? "RATE_PERMISSION_GRANTED" : "RATE_PERMISSION_REMOVED",
                         "StaffAssignment", saved.id())
                 .withChange(Map.of("canManageRates", assignment.canManageRates()), Map.of("canManageRates", rates)));
+        return new StaffMember(target, saved);
+    }
+
+    /** Payment permission lets a centre manager update simulated payment status (requirements section 3). */
+    @Transactional
+    public StaffMember setPaymentPermission(AuthenticatedUser actor, long centreId, long userId, boolean canManagePayments) {
+        access.requireView(actor, centreId);
+        if (!actor.isAdmin()) {
+            throw new ForbiddenException("Only an admin can grant or remove payment permission.");
+        }
+        StaffAssignment assignment = assignments.find(userId, centreId).filter(StaffAssignment::active)
+                .orElseThrow(() -> new NotFoundException("Staff assignment for user", userId));
+        UserAccount target = users.findById(userId).orElseThrow(() -> new NotFoundException("User", userId));
+        if (canManagePayments && !target.hasRole(Role.CENTRE_MANAGER)) {
+            throw ValidationException.single("canManagePayments", "Payment permission is for centre managers only.");
+        }
+        StaffAssignment saved = assignments.save(assignment.withPaymentPermission(canManagePayments), actor.userId());
+        audit.record(AuditEntry.of(actor.userId(),
+                        canManagePayments ? "PAYMENT_PERMISSION_GRANTED" : "PAYMENT_PERMISSION_REMOVED",
+                        "StaffAssignment", saved.id())
+                .withChange(Map.of("canManagePayments", assignment.canManagePayments()),
+                        Map.of("canManagePayments", canManagePayments)));
         return new StaffMember(target, saved);
     }
 

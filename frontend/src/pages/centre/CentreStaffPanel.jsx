@@ -73,6 +73,29 @@ export default function CentreStaffPanel({ centre }) {
             },
           },
           {
+            key: 'canManagePayments',
+            header: 'Payment permission',
+            render: (r) => {
+              if (!r.roles.includes(Roles.MANAGER)) return '—';
+              const label = r.canManagePayments ? 'Yes' : 'No';
+              if (!isAdmin) return label;
+              return (
+                <button
+                  type="button"
+                  className="button button--link"
+                  onClick={() =>
+                    run(
+                      () => api.put(`/api/centres/${centre.id}/staff/${r.userId}/payment-permission`, { canManagePayments: !r.canManagePayments }),
+                      `${r.fullName} ${r.canManagePayments ? 'can no longer' : 'can now'} update payments here.`,
+                    )
+                  }
+                >
+                  {label} – {r.canManagePayments ? 'remove' : 'grant'} <span className="visually-hidden">payment permission for {r.fullName}</span>
+                </button>
+              );
+            },
+          },
+          {
             key: 'actions',
             header: 'Actions',
             render: (r) =>

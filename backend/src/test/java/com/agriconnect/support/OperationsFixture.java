@@ -18,6 +18,9 @@ import com.agriconnect.identity.domain.Role;
 import com.agriconnect.identity.domain.StaffAssignment;
 import com.agriconnect.identity.domain.UserAccount;
 import com.agriconnect.inspection.application.InspectionService;
+import com.agriconnect.payment.application.PaymentService;
+import com.agriconnect.procurement.application.ProcurementService;
+import com.agriconnect.settings.application.SettingsReader;
 import com.agriconnect.queue.application.QueueService;
 import com.agriconnect.shared.domain.Quantity;
 import com.agriconnect.slot.application.SlotPlanningService;
@@ -56,19 +59,30 @@ public final class OperationsFixture {
     public final InMemorySettingsRepository settings = new InMemorySettingsRepository()
             .with("booking.cancellation.min-hours-before-slot", "12");
     public final RecordingAuditRecorder audit = new RecordingAuditRecorder();
+    public final RecordingNotifier notifier = new RecordingNotifier();
+    public final InMemoryProcurementRepository procurements = new InMemoryProcurementRepository();
+    public final InMemoryPaymentRepository payments = new InMemoryPaymentRepository();
+    /** Assessment ids passed to the booking service, in order. */
+    public final List<Long> linkedAssessments = new java.util.ArrayList<>();
 
     public final CentreAccessPolicy access = new CentreAccessPolicy(centres, assignments);
     public final BookingPolicySettings policy = new BookingPolicySettings(settings);
     public final BookingAssembler assembler = new BookingAssembler(centres, crops, slots, farmers, users, queue,
             inspections);
     public final BookingService bookingService = new BookingService(farmers, slots, centres, crops, centreCrops, rates,
-            bookings, access, policy, audit, clock, new SplittableRandom(7));
+            bookings, access, policy, audit, notifier, (assessmentId, booking) -> linkedAssessments.add(assessmentId), clock,
+            new SplittableRandom(7));
     public final BookingQueryService bookingQueries = new BookingQueryService(bookings, farmers, users, queue,
             assembler, access, policy, clock);
     public final SlotPlanningService planning = new SlotPlanningService(access, crops, centreCrops, slots, audit, clock);
-    public final QueueService queueService = new QueueService(bookings, queue, centres, access, assembler, audit, clock);
+    public final QueueService queueService = new QueueService(bookings, queue, centres, access, assembler, audit,
+            notifier, clock);
     public final InspectionService inspectionService = new InspectionService(bookings, bookingService, queue, crops,
-            inspections, access, audit, clock);
+            inspections, access, audit, notifier, clock);
+    public final PaymentService paymentService = new PaymentService(payments, farmers, access,
+            new SettingsReader(settings), audit, notifier, clock, new SplittableRandom(11));
+    public final ProcurementService procurementService = new ProcurementService(procurements, bookings, inspections,
+            rates, paymentService, access, audit, notifier, clock);
 
     public final AuthenticatedUser admin;
     public final AuthenticatedUser manager;

@@ -18,7 +18,10 @@ import com.agriconnect.crop.domain.Crop;
 import com.agriconnect.crop.domain.CropRepository;
 import com.agriconnect.farmer.domain.FarmerProfile;
 import com.agriconnect.farmer.domain.FarmerProfileRepository;
+import com.agriconnect.booking.domain.ReadinessLink;
 import com.agriconnect.identity.domain.AuthenticatedUser;
+import com.agriconnect.notification.domain.NotificationCategory;
+import com.agriconnect.notification.domain.Notifier;
 import com.agriconnect.identity.domain.Role;
 import com.agriconnect.shared.domain.ConflictException;
 import com.agriconnect.shared.domain.ForbiddenException;
@@ -54,13 +57,16 @@ public class BookingService {
     private final CentreAccessPolicy access;
     private final BookingPolicySettings settings;
     private final AuditRecorder audit;
+    private final Notifier notifier;
+    private final ReadinessLink readiness;
     private final Clock clock;
     private final RandomGenerator random;
 
     public BookingService(FarmerProfileRepository farmers, SlotRepository slots, CentreRepository centres,
                           CropRepository crops, CentreCropRepository centreCrops, RateConfigRepository rates,
                           BookingRepository bookings, CentreAccessPolicy access, BookingPolicySettings settings,
-                          AuditRecorder audit, Clock clock, RandomGenerator random) {
+                          AuditRecorder audit, Notifier notifier, ReadinessLink readiness, Clock clock,
+                          RandomGenerator random) {
         this.farmers = farmers;
         this.slots = slots;
         this.centres = centres;
@@ -71,6 +77,8 @@ public class BookingService {
         this.access = access;
         this.settings = settings;
         this.audit = audit;
+        this.notifier = notifier;
+        this.readiness = readiness;
         this.clock = clock;
         this.random = random;
     }
@@ -82,6 +90,12 @@ public class BookingService {
      */
     @Transactional
     public Booking book(AuthenticatedUser user, Long slotId, BigDecimal quantity) {
+        return book(user, slotId, quantity, null);
+    }
+
+    /** As {@link #book(AuthenticatedUser, Long, BigDecimal)}, linking the readiness check it was made from. */
+    @Transactional
+    public Booking book(AuthenticatedUser user, Long slotId, BigDecimal quantity, Long assessmentId) {
         if (!user.hasRole(Role.FARMER)) {
             throw new ForbiddenException("Only farmers can book slots.");
         }
@@ -120,7 +134,15 @@ public class BookingService {
         after.put("centreId", slot.centreId());
         after.put("cropId", slot.cropId());
         after.put("quantity", wanted.toString());
+        if (assessmentId != null) {
+            readiness.link(assessmentId, saved);
+            after.put("assessmentId", assessmentId);
+        }
         audit.record(AuditEntry.of(user.userId(), "BOOKING_CREATED", "Booking", saved.id()).withChange(null, after));
+        notifier.toUser(user.userId(), NotificationCategory.BOOKING, "Booking confirmed: " + saved.reference(),
+                "Your booking for " + wanted + " on " + slot.date() + " from " + slot.startTime() + " to "
+                        + slot.endTime() + " is confirmed. Show reference " + saved.reference() + " at the centre.",
+                "/farmer/bookings/" + saved.id());
         return saved;
     }
 
@@ -163,6 +185,9 @@ public class BookingService {
                         Map.of("status", cancelled.status().name(), "releasedQuantity", booking.declaredQuantity().toString(),
                                 "by", owner ? "FARMER" : "CENTRE"))
                 .withReason(why));
+        notifier.toFarmer(booking.farmerId(), NotificationCategory.BOOKING, "Booking cancelled: " + booking.reference(),
+                owner ? "You cancelled this booking." : "The centre cancelled this booking. Reason: " + why,
+                "/farmer/bookings/" + bookingId);
         return cancelled;
     }
 
@@ -186,6 +211,9 @@ public class BookingService {
         audit.record(AuditEntry.of(user.userId(), "BOOKING_NO_SHOW", "Booking", bookingId)
                 .withChange(Map.of("status", booking.status().name()), Map.of("status", changed.status().name()))
                 .withReason(why));
+        notifier.toFarmer(booking.farmerId(), NotificationCategory.BOOKING, "Marked as no-show: " + booking.reference(),
+                "The centre recorded that you did not arrive for this booking. Reason: " + why,
+                "/farmer/bookings/" + bookingId);
         return changed;
     }
 

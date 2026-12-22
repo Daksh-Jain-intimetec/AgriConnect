@@ -5,6 +5,9 @@ import { ErrorMessage, Loading, Success } from '../../components/PageState.jsx';
 import ReasonAction from '../../components/ReasonAction.jsx';
 import { useApiData } from '../../hooks/useApiData.js';
 import BookingDetailPanel from '../bookings/BookingDetailPanel.jsx';
+import ReadinessNotePanel from '../advisor/ReadinessNotePanel.jsx';
+import ProcurementPanel from '../procurement/ProcurementPanel.jsx';
+import { unitLabel } from '../../utils/format.js';
 
 /** One booking as centre staff see it, with the actions their role allows right now. */
 export default function StaffBookingPage() {
@@ -16,7 +19,9 @@ export default function StaffBookingPage() {
     <>
       <h1>Booking {detail.data.booking.reference}</h1>
       <StaffBookingActions detail={detail.data} onChanged={detail.reload} />
+      <ProcurementPanel bookingId={bookingId} unit={unitLabel(detail.data.booking.crop.unit)} onChanged={detail.reload} />
       <BookingDetailPanel detail={detail.data} showFarmer />
+      <ReadinessNotePanel bookingId={bookingId} />
     </>
   );
 }

@@ -10,6 +10,9 @@ import com.agriconnect.centre.application.CentreAccessPolicy;
 import com.agriconnect.crop.domain.Crop;
 import com.agriconnect.crop.domain.CropRepository;
 import com.agriconnect.identity.domain.AuthenticatedUser;
+import com.agriconnect.inspection.domain.InspectionDecision;
+import com.agriconnect.notification.domain.NotificationCategory;
+import com.agriconnect.notification.domain.Notifier;
 import com.agriconnect.inspection.domain.Inspection;
 import com.agriconnect.inspection.domain.InspectionInput;
 import com.agriconnect.inspection.domain.InspectionRepository;
@@ -40,11 +43,12 @@ public class InspectionService {
     private final InspectionRepository inspections;
     private final CentreAccessPolicy access;
     private final AuditRecorder audit;
+    private final Notifier notifier;
     private final Clock clock;
 
     public InspectionService(BookingRepository bookings, BookingService bookingService, QueueRepository queue,
                              CropRepository crops, InspectionRepository inspections, CentreAccessPolicy access,
-                             AuditRecorder audit, Clock clock) {
+                             AuditRecorder audit, Notifier notifier, Clock clock) {
         this.bookings = bookings;
         this.bookingService = bookingService;
         this.queue = queue;
@@ -52,6 +56,7 @@ public class InspectionService {
         this.inspections = inspections;
         this.access = access;
         this.audit = audit;
+        this.notifier = notifier;
         this.clock = clock;
     }
 
@@ -84,6 +89,12 @@ public class InspectionService {
         if (!bookings.changeStatus(inspected, BookingStatus.CHECKED_IN, user.userId(), null)) {
             throw new ConflictException("BOOKING_CHANGED", "This booking was changed by someone else. Reload and try again.");
         }
+        // Rejected produce cannot be procured (FR-7.6), so the visit ends here.
+        if (saved.decision() == InspectionDecision.REJECTED
+                && !bookings.changeStatus(inspected.moveTo(BookingStatus.COMPLETED), BookingStatus.INSPECTED,
+                user.userId(), saved.remarks())) {
+            throw new ConflictException("BOOKING_CHANGED", "This booking was changed by someone else. Reload and try again.");
+        }
         Map<String, Object> after = new LinkedHashMap<>();
         after.put("bookingId", bookingId);
         after.put("decision", saved.decision().name());
@@ -92,6 +103,11 @@ public class InspectionService {
         after.put("grade", saved.grade() == null ? "" : saved.grade());
         audit.record(AuditEntry.of(user.userId(), "INSPECTION_RECORDED", "Inspection", saved.id())
                 .withChange(null, after).withReason(saved.remarks()));
+        notifier.toFarmer(booking.farmerId(), NotificationCategory.INSPECTION, "Inspection result: "
+                        + saved.decision().name().toLowerCase(java.util.Locale.ROOT).replace('_', ' '),
+                "Booking " + booking.reference() + ": " + saved.acceptedQuantity() + " of " + saved.actualQuantity()
+                        + " accepted." + (saved.remarks() == null ? "" : " Remarks: " + saved.remarks()),
+                "/farmer/bookings/" + bookingId);
         return saved;
     }
 

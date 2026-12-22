@@ -28,6 +28,9 @@ public class StaffAssignmentEntity {
     @Column(name = "can_manage_rates", nullable = false)
     private boolean canManageRates;
 
+    @Column(name = "can_manage_payments", nullable = false)
+    private boolean canManagePayments;
+
     @Column(name = "assigned_by")
     private Long assignedBy;
 
@@ -51,6 +54,8 @@ public class StaffAssignmentEntity {
     public void setActive(boolean active) { this.active = active; }
     public boolean isCanManageRates() { return canManageRates; }
     public void setCanManageRates(boolean canManageRates) { this.canManageRates = canManageRates; }
+    public boolean isCanManagePayments() { return canManagePayments; }
+    public void setCanManagePayments(boolean canManagePayments) { this.canManagePayments = canManagePayments; }
     public Long getAssignedBy() { return assignedBy; }
     public void setAssignedBy(Long assignedBy) { this.assignedBy = assignedBy; }
     public LocalDateTime getAssignedAt() { return assignedAt; }

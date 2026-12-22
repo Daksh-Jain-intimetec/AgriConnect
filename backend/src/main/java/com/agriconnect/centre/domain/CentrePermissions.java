@@ -7,15 +7,17 @@ import java.util.Optional;
 
 /**
  * What one user may do at one centre. Admins act everywhere; officers and managers only at centres they are
- * actively assigned to; rate changes by a manager need the separately granted rate permission.
+ * actively assigned to. Rate changes and payment status updates by a manager need the separately granted rate
+ * and payment permissions. Approving procurement is part of managing a centre.
  */
-public record CentrePermissions(boolean canView, boolean canManage, boolean canManageRates, boolean canManageStaff) {
+public record CentrePermissions(boolean canView, boolean canManage, boolean canManageRates, boolean canManageStaff,
+                                boolean canManagePayments) {
 
-    public static final CentrePermissions NONE = new CentrePermissions(false, false, false, false);
+    public static final CentrePermissions NONE = new CentrePermissions(false, false, false, false, false);
 
     public static CentrePermissions of(AuthenticatedUser user, Optional<StaffAssignment> assignment) {
         if (user.isAdmin()) {
-            return new CentrePermissions(true, true, true, true);
+            return new CentrePermissions(true, true, true, true, true);
         }
         boolean assigned = assignment.filter(StaffAssignment::active).isPresent();
         if (!assigned) {
@@ -27,6 +29,7 @@ public record CentrePermissions(boolean canView, boolean canManage, boolean canM
             return NONE;
         }
         boolean rates = manager && assignment.get().canManageRates();
-        return new CentrePermissions(true, manager, rates, manager);
+        boolean payments = manager && assignment.get().canManagePayments();
+        return new CentrePermissions(true, manager, rates, manager, payments);
     }
 }

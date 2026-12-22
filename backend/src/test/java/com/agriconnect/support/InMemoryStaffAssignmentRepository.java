@@ -37,7 +37,7 @@ public class InMemoryStaffAssignmentRepository implements StaffAssignmentReposit
     public StaffAssignment save(StaffAssignment assignment, long changedBy) {
         StaffAssignment stored = assignment.id() == null
                 ? new StaffAssignment(nextId++, assignment.userId(), assignment.centreId(), assignment.active(),
-                        assignment.canManageRates())
+                        assignment.canManageRates(), assignment.canManagePayments())
                 : assignment;
         store.removeIf(a -> a.id().equals(stored.id()));
         store.add(stored);

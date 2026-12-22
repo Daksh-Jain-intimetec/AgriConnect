@@ -1,5 +1,7 @@
 package com.agriconnect.slot.web;
 
+import com.agriconnect.advisor.application.AiGateService;
+import com.agriconnect.advisor.web.AiStatusView;
 import com.agriconnect.slot.application.SlotDirectoryService;
 import com.agriconnect.slot.web.SlotDtos.CentreOptionView;
 import com.agriconnect.slot.web.SlotDtos.SlotOptionView;
@@ -19,10 +21,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class SlotDirectoryController {
 
     private final SlotDirectoryService directory;
+    private final AiGateService gate;
     private final Clock clock;
 
-    public SlotDirectoryController(SlotDirectoryService directory, Clock clock) {
+    public SlotDirectoryController(SlotDirectoryService directory, AiGateService gate, Clock clock) {
         this.directory = directory;
+        this.gate = gate;
         this.clock = clock;
     }
 
@@ -31,7 +35,11 @@ public class SlotDirectoryController {
                                           @RequestParam(required = false) String district,
                                           @RequestParam(required = false) String q) {
         LocalDate today = LocalDate.now(clock);
-        return directory.centresFor(cropId, district, q).stream().map(o -> CentreOptionView.from(o, today)).toList();
+        var options = directory.centresFor(cropId, district, q);
+        var gates = gate.statuses(options.stream().map(o -> o.centre().id()).toList());
+        return options.stream()
+                .map(o -> CentreOptionView.from(o, today, AiStatusView.from(gates.get(o.centre().id()))))
+                .toList();
     }
 
     @GetMapping("/centres/{centreId}/slots")

@@ -67,3 +67,28 @@ Run before each release with the back end and website running. Tick each line; n
 - [ ] An officer of another centre gets an access error on this centre's queue and cannot open the booking.
 - [ ] `audit_logs` has rows for slot plans, slot changes, bookings, cancellations, check-ins, calls, no-shows and
       inspections; `booking_status_history` has each status change with actor and reason.
+
+## Phases 6–8
+
+Before you start: as admin, set shared configuration "AI enablement threshold" to 1 so the advisor opens after one
+completed booking (put it back to 1000 afterwards).
+
+- [ ] Take a booking through inspection with Partially accepted. As the officer, open it: "Procurement and payment"
+      offers Send for approval. A quantity above the accepted one is refused; a lower one needs a reason.
+- [ ] The manager gets a notification (bell count goes up). Procurement approvals lists it. The officer sees no
+      Approve button. The manager approves: the amount uses today's rate and deductions, and a Pending payment appears.
+- [ ] The farmer sees the outcome on the booking page, in Inspection and procurement, and in Payments, plus notifications.
+- [ ] As the manager, Payment summary says view-only. As admin, grant Payment permission on the centre's staff panel.
+      The manager moves the payment Processing → Completed; Failed or On hold asks for a note. Completed shows a SIM reference.
+- [ ] Decline another prepared procurement with a reason: the booking completes and the farmer sees the reason.
+- [ ] As admin, AI enablement → Recount now: the centre shows Enabled. The other centre shows Coming soon with progress.
+- [ ] As the farmer, Readiness check: wheat, the enabled centre, 13% moisture, 10 days, Covered shed. The result shows
+      a band labelled "(estimate)", factor points, what would help, and up to 10 slots. Book this slot pre-selects it.
+- [ ] Choosing a Coming-soon centre explains why and links to Book a slot instead.
+- [ ] The officer sees "Farmer's readiness check" on that booking.
+- [ ] As admin, Advisor rule sets → Wheat → New version: weights not adding to 100 are refused. Save v2 active; a new
+      check uses v2, the old one still says v1. Make v1 active again.
+- [ ] Switch AI off at the centre with a reason: the readiness check is refused there. Switch it back on.
+- [ ] Reports: a manager sees only their centres; Download CSV opens in Excel with names intact. Admin can choose All centres.
+- [ ] Demand forecast shows estimates at the enabled centre and "coming soon" elsewhere.
+- [ ] Admin dashboard, Audit log (filter by Payment) and System health load; a manager gets an access error on them.

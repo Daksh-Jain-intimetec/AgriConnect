@@ -27,12 +27,12 @@ public final class CentreDtos {
     }
 
     public record MyCentreView(long id, String code, String name, String district, String status, boolean canManage,
-                               boolean canManageRates, boolean canManageStaff) {
+                               boolean canManageRates, boolean canManageStaff, boolean canManagePayments) {
         public static MyCentreView from(CentreWithPermissions item) {
             Centre c = item.centre();
             return new MyCentreView(c.id(), c.code(), c.name(), c.district(), c.active() ? "ACTIVE" : "INACTIVE",
                     item.permissions().canManage(), item.permissions().canManageRates(),
-                    item.permissions().canManageStaff());
+                    item.permissions().canManageStaff(), item.permissions().canManagePayments());
         }
     }
 
@@ -75,11 +75,12 @@ public final class CentreDtos {
     }
 
     public record StaffView(long userId, String fullName, String email, String mobile, List<String> roles,
-                            boolean canManageRates) {
+                            boolean canManageRates, boolean canManagePayments) {
         public static StaffView from(StaffMember member) {
             UserAccount u = member.user();
             return new StaffView(u.id(), u.fullName(), u.email(), u.mobile(),
-                    u.roles().stream().map(Role::name).sorted().toList(), member.assignment().canManageRates());
+                    u.roles().stream().map(Role::name).sorted().toList(), member.assignment().canManageRates(),
+                    member.assignment().canManagePayments());
         }
     }
 
@@ -94,5 +95,8 @@ public final class CentreDtos {
     }
 
     public record RatePermissionRequest(boolean canManageRates) {
+    }
+
+    public record PaymentPermissionRequest(boolean canManagePayments) {
     }
 }

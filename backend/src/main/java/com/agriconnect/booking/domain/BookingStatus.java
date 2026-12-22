@@ -4,7 +4,8 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * Booking lifecycle (FR-5.6). COMPLETED is reached through procurement in Phase 6.
+ * Booking lifecycle (FR-5.6). An inspected booking becomes COMPLETED when its procurement is approved or
+ * declined, or straight away when the produce is rejected at inspection.
  *
  * <pre>
  * CONFIRMED -> CANCELLED | CHECKED_IN | NO_SHOW

@@ -80,3 +80,65 @@ These are seeded as synthetic data so the system runs. They are configuration, n
   required unless fully accepted. **Re-inspection is off** (FR-7.5): one inspection per booking, never edited.
 * **Live token for farmers** (FR-6.8) is a 15-second refresh of the booking page while checked in; the queue screen
   refreshes every 15 seconds. Push notifications come with Phase 7.
+
+## Design choices made during Phases 6–8
+
+### Procurement and payment (Phase 6)
+* **Two steps.** Centre staff (officer or manager) *prepare* a procurement from an accepted or partly accepted
+  inspection; it waits as Pending approval. The centre's manager or an admin then *approves* or *declines*.
+  A manager may approve a procurement they prepared themselves; the audit log shows both steps.
+* **Rate snapshot at approval** (FR-8.3). Amounts are calculated at preparation for display and recalculated at the
+  rate in effect on the approval day, then stored with the rate id, every deduction line and the totals. Later rate
+  changes never alter a stored procurement.
+* **Quantity** defaults to the accepted quantity. It can only be lowered, never raised, and lowering needs a reason.
+* **Deductions** are a percentage of the gross or a fixed amount per unit. If they exceed the gross, the procurement
+  is refused (`DEDUCTIONS_EXCEED_AMOUNT`) rather than paying a negative amount.
+* **Decline** needs a reason the farmer sees and completes the booking with no payment. A rejected inspection now
+  completes the booking straight away.
+* **Payments are simulated.** Approval opens a Pending payment. Status moves: Pending → Processing or On hold;
+  Processing → Completed, Failed or On hold; Failed → Processing or On hold; On hold → Pending or Processing.
+  Completed is final and gets a simulated transaction reference (`SIM-…`). Failed and On hold need a note.
+* **Payment permission** is granted per centre by an admin (like rate permission). Managers without it can view
+  payments only. Processing attempts are capped by `payment.max-attempts` (default 3).
+* **Idempotency** (FR-9.5): every status change carries a request key. The same key and status again returns the
+  payment unchanged; the same key with another status is refused (`IDEMPOTENCY_KEY_REUSED`). The payment row is
+  locked during a change, so parallel updates run one after another. Tested: 4 identical parallel requests gave one
+  change; Completed and Failed sent together gave one Completed and one refusal.
+
+### Notifications, dashboards and reports (Phase 7)
+* **In-app notifications only** in this release, written in the same transaction as the event, so nobody is told about
+  a change that rolled back. Farmers hear about bookings, cancellations, check-in, being called, inspection,
+  procurement and payment; managers hear about procurements waiting for approval and the AI gate opening. SMS and
+  email can be added behind the same `Notifier` interface later.
+* **Reports** cover bookings, procurements and payments with date, centre, crop and status filters. Managers report
+  on centres they manage; admins on any or all. A range is at most 366 days. CSV exports are capped at 10,000 rows,
+  quote fields per RFC 4180, prefix text starting with `= + - @` with an apostrophe so spreadsheets cannot run it,
+  include a UTF-8 byte order mark for Excel, and are written to the audit log.
+
+### Readiness Advisor and AI gate (Phase 7)
+* **Score** = moisture (40) + freshness (20) + storage (15) + past acceptance (25) by default; all weights, ranges and
+  thresholds live in a **versioned rule set per crop**. Saving creates a new version; old results keep theirs.
+  Rollback is "make an older version active". The seeded values are placeholders for agronomy staff to replace.
+* **Past acceptance** uses the Wilson lower bound (95%) of accepted inspections at that centre for that crop *in the
+  same moisture band*, so wet produce is not judged by the record of dry produce. With fewer than the minimum samples
+  (default 30) the factor is scaled down and the band can never be "Likely".
+* **Bands**: Likely at 70 or more, Unlikely below 45, Uncertain between. Always labelled as an estimate.
+* **Slot ranking** (up to 10 open slots in the next 14 days): readiness fit at the arrival date × how much of the
+  quantity fits, minus a congestion penalty from the average wait at that weekday and time over the last 12 weeks.
+  Moisture is assumed unchanged until arrival; freshness counts the extra days.
+* **The advisor never books.** A farmer can book from a ranked slot; the booking links to the check, and staff see it
+  as a note on the booking page. A check can be linked to one booking only.
+* **AI gate** (FR-12): a centre's AI features open when its completed bookings reach `ai.enablement.threshold`
+  (default 1000) and stay open even if the threshold is raised later. Counts run nightly at 00:30 and on server
+  start, and an admin can recount. An admin can switch AI off (and on) per centre with a reason. Closed centres show
+  "AI coming soon" with progress such as 412 / 1000.
+* **Accuracy report** compares bands with inspection decisions per rule set version. Likely is right when produce was
+  accepted or partly accepted; Unlikely when rejected; Uncertain is not scored.
+
+### Quality and AI (Phase 8)
+* **Demand forecast** for managers: the average booked quantity on the same weekday over the last
+  `forecast.window-weeks` (default 4) weeks, with its mean absolute error over recent days. Only where AI is enabled.
+  It only informs; it never changes capacity.
+* **Business time zone.** The server pins its time zone to India time (`Asia/Kolkata`, overridable with
+  `AGRICONNECT_TIME_ZONE`). Without this, a server running in UTC showed a 14:00 slot as 08:30. On a PC already set
+  to India time nothing changes.

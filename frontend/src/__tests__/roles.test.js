@@ -12,7 +12,8 @@ describe('role routing', () => {
 
   it('shows a farmer only farmer pages', () => {
     const paths = navigationFor({ roles: ['FARMER'] }).map((i) => i.to);
-    expect(paths.every((p) => p.startsWith('/farmer'))).toBe(true);
+    expect(paths.every((p) => p.startsWith('/farmer') || p === '/notifications')).toBe(true);
+    expect(paths).not.toContain('/admin/audit');
   });
 
   it('checks role membership', () => {

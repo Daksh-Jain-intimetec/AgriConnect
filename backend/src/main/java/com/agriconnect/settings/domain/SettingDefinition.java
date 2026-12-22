@@ -13,7 +13,10 @@ public enum SettingDefinition {
 
     AI_ENABLEMENT_THRESHOLD("ai.enablement.threshold", Type.INTEGER, 1, 1_000_000, "completed bookings"),
     CANCELLATION_CUTOFF_HOURS("booking.cancellation.min-hours-before-slot", Type.INTEGER, 0, 168, "hours"),
-    FARMER_VERIFICATION_ENABLED("farmer.verification.enabled", Type.BOOLEAN, 0, 0, null);
+    FARMER_VERIFICATION_ENABLED("farmer.verification.enabled", Type.BOOLEAN, 0, 0, null),
+    ADVISOR_ENABLED("advisor.enabled", Type.BOOLEAN, 0, 0, null),
+    PAYMENT_MAX_ATTEMPTS("payment.max-attempts", Type.INTEGER, 1, 10, "attempts"),
+    FORECAST_WINDOW_WEEKS("forecast.window-weeks", Type.INTEGER, 1, 26, "weeks");
 
     public enum Type { INTEGER, BOOLEAN }
 

@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { navigationFor } from '../auth/navigation.js';
 import { RoleLabels } from '../auth/roles.js';
+import NotificationBell from '../components/NotificationBell.jsx';
 
 export default function AppLayout() {
   const { user, logout } = useAuth();
@@ -29,6 +30,7 @@ export default function AppLayout() {
           <span aria-hidden="true">🌾</span> AgriConnect
         </span>
         <div className="topbar__user">
+          <NotificationBell />
           <span>
             {user.fullName}
             <small>{user.roles.map((r) => RoleLabels[r]).join(', ')}</small>
@@ -44,7 +46,6 @@ export default function AppLayout() {
             <li key={item.to}>
               <NavLink to={item.to} end={item.end} onClick={() => setMenuOpen(false)}>
                 {item.label}
-                {item.phase && <span className="tag">Soon</span>}
               </NavLink>
             </li>
           ))}

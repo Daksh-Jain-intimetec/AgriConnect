@@ -9,6 +9,7 @@ import com.agriconnect.centre.web.CentreDtos.AssignStaffRequest;
 import com.agriconnect.centre.web.CentreDtos.CandidateView;
 import com.agriconnect.centre.web.CentreDtos.CropAtCentreView;
 import com.agriconnect.centre.web.CentreDtos.MyCentreView;
+import com.agriconnect.centre.web.CentreDtos.PaymentPermissionRequest;
 import com.agriconnect.centre.web.CentreDtos.RatePermissionRequest;
 import com.agriconnect.centre.web.CentreDtos.RateRequest;
 import com.agriconnect.centre.web.CentreDtos.RateView;
@@ -135,5 +136,12 @@ public class CentreController {
                                        @RequestBody RatePermissionRequest request) {
         return StaffView.from(staff.setRatePermission(currentUser.current(), centreId, userId,
                 request.canManageRates()));
+    }
+
+    @PutMapping("/{centreId}/staff/{userId}/payment-permission")
+    public StaffView setPaymentPermission(@PathVariable long centreId, @PathVariable long userId,
+                                          @RequestBody PaymentPermissionRequest request) {
+        return StaffView.from(staff.setPaymentPermission(currentUser.current(), centreId, userId,
+                request.canManagePayments()));
     }
 }

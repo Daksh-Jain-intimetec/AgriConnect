@@ -23,6 +23,11 @@ const TONES = {
   IN_SERVICE: ['info', '⚖'],
   ACCEPTED: ['success', '✓'],
   PARTIALLY_ACCEPTED: ['warning', '◐'],
+  APPROVED: ['success', '✓'],
+  PENDING_APPROVAL: ['warning', '◷'],
+  PROCESSING: ['info', '⟳'],
+  FAILED: ['danger', '✕'],
+  ON_HOLD: ['warning', '■'],
 };
 
 export function humanise(value) {

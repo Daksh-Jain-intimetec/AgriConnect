@@ -37,6 +37,12 @@ public class JpaCentreRepository implements CentreRepository {
     }
 
     @Override
+    public List<Centre> findAll() {
+        return jpa.findAll(org.springframework.data.domain.Sort.by("name")).stream().map(JpaCentreRepository::toDomain)
+                .toList();
+    }
+
+    @Override
     public List<Centre> findAllActive() {
         return jpa.findByActiveTrueOrderByNameAsc().stream().map(JpaCentreRepository::toDomain).toList();
     }
