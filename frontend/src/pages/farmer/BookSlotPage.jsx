@@ -54,6 +54,9 @@ export default function BookSlotPage() {
           key={`${centreId}-${cropId}`}
           centreId={centreId}
           cropId={cropId}
+          initialSlotId={params.get('slotId') ?? ''}
+          initialQuantity={params.get('quantity') ?? ''}
+          assessmentId={params.get('assessmentId')}
           unit={crops.data?.find((c) => String(c.id) === cropId)?.unit}
         />
       ) : (
@@ -82,12 +85,12 @@ function CentreSelect({ cropId, centreId, onChange }) {
   );
 }
 
-function SlotChooser({ centreId, cropId, unit }) {
+function SlotChooser({ centreId, cropId, unit, initialSlotId = '', initialQuantity = '', assessmentId }) {
   const { api } = useAuth();
   const navigate = useNavigate();
   const slots = useApiData(`/api/directory/centres/${centreId}/slots`, { cropId });
-  const [slotId, setSlotId] = useState('');
-  const [qty, setQty] = useState('');
+  const [slotId, setSlotId] = useState(initialSlotId);
+  const [qty, setQty] = useState(initialQuantity);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -111,7 +114,11 @@ function SlotChooser({ centreId, cropId, unit }) {
     setSubmitting(true);
     setFormError(null);
     try {
-      const result = await api.post('/api/bookings', { slotId: slot.slotId, quantity: qty.trim() });
+      const result = await api.post('/api/bookings', {
+        slotId: slot.slotId,
+        quantity: qty.trim(),
+        assessmentId: assessmentId ? Number(assessmentId) : undefined,
+      });
       navigate(`/farmer/bookings/${result.booking.id}`, { state: { justBooked: true } });
     } catch (error) {
       if (error.fieldErrors?.length) setErrors(error.fieldMessages());
@@ -124,6 +131,11 @@ function SlotChooser({ centreId, cropId, unit }) {
 
   return (
     <form className="panel" onSubmit={submit} noValidate>
+      {assessmentId && (
+        <p className="state state--info">
+          Booking from your readiness check. The suggested slot is selected; you can still pick another.
+        </p>
+      )}
       <fieldset className="slot-picker" aria-describedby={errors.slotId ? 'slot-error' : undefined}>
         <legend>Choose a slot</legend>
         {byDate.map(([date, list]) => (

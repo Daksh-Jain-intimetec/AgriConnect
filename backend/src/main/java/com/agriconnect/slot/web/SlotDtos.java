@@ -1,5 +1,6 @@
 package com.agriconnect.slot.web;
 
+import com.agriconnect.advisor.web.AiStatusView;
 import com.agriconnect.centre.web.CentreDtos.RateView;
 import com.agriconnect.slot.application.SlotDirectoryService.CentreOption;
 import com.agriconnect.slot.application.SlotDirectoryService.SlotOption;
@@ -53,13 +54,13 @@ public final class SlotDtos {
 
     public record CentreOptionView(long centreId, String code, String name, String district, String location,
                                    long cropId, String cropName, String unit, RateView currentRate, int openSlots,
-                                   LocalDate nextSlotDate) {
-        public static CentreOptionView from(CentreOption option, LocalDate today) {
+                                   LocalDate nextSlotDate, AiStatusView ai) {
+        public static CentreOptionView from(CentreOption option, LocalDate today, AiStatusView ai) {
             var c = option.centre();
             return new CentreOptionView(c.id(), c.code(), c.name(), c.district(), c.location(), option.crop().id(),
                     option.crop().name(), option.crop().unit().name(),
                     option.currentRate().map(r -> RateView.from(r, today)).orElse(null), option.openSlots(),
-                    option.nextSlotDate().orElse(null));
+                    option.nextSlotDate().orElse(null), ai);
         }
     }
 

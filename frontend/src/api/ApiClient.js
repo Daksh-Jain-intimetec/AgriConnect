@@ -44,6 +44,27 @@ export class ApiClient {
     return this.#request('PUT', path, body);
   }
 
+  /** Downloads a file (such as a CSV report) with the same auth and error handling. Returns { blob, fileName }. */
+  async download(path, query) {
+    const headers = {};
+    const token = this.#getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    let response;
+    try {
+      response = await this.#fetch(this.#baseUrl + withQuery(path, query), { method: 'GET', headers });
+    } catch {
+      throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE);
+    }
+    if (!response.ok) return this.#handle(response, Boolean(token));
+    const disposition = response.headers.get('Content-Disposition') ?? '';
+    const match = /filename="?([^";]+)"?/.exec(disposition);
+    return {
+      blob: await response.blob(),
+      fileName: match ? match[1] : 'download.csv',
+      truncated: response.headers.get('X-Report-Truncated') === 'true',
+    };
+  }
+
   async #request(method, path, body) {
     const headers = { Accept: 'application/json' };
     const token = this.#getToken();

@@ -97,3 +97,54 @@ Booking error codes: `INSUFFICIENT_CAPACITY`, `ALREADY_BOOKED`, `SLOT_CLOSED`, `
 
 Status codes: 400 validation, 401 not signed in / expired / inactive, 403 wrong role or not the owner,
 404 not found, 409 conflict (duplicate, concurrent edit, invalid transition).
+
+## Phase 6: procurement and payment
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| POST | `/api/procurements` | Centre staff | `{bookingId, approvedQuantity?, adjustmentReason?}`; booking must be Inspected and accepted |
+| GET | `/api/procurements/{id}` | Farmer (own), centre staff, admin | |
+| POST | `/api/procurements/{id}/approve` | Manager of the centre, admin | `{approvedQuantity?, adjustmentReason?}`; opens the payment |
+| POST | `/api/procurements/{id}/decline` | Manager of the centre, admin | `{reason}` |
+| GET | `/api/procurements/my` | Farmer | paged |
+| GET | `/api/bookings/{id}/procurement` | Booking viewers | outcome plus `canPrepare`, `canDecide` |
+| GET | `/api/centres/{id}/procurements?status=` | Centre staff, admin | paged |
+| GET | `/api/centres/{id}/procurements/awaiting` | Centre staff, admin | inspected bookings not yet prepared |
+| GET | `/api/payments/my?status=` | Farmer | paged |
+| GET | `/api/payments/{id}` | Farmer (own), centre staff, admin | with history and `canUpdate` |
+| POST | `/api/payments/{id}/status` | Admin, or manager with payment permission | `{status, idempotencyKey, note?}` |
+| GET | `/api/centres/{id}/payments?status=` | Centre staff, admin | paged, with totals per status |
+| PUT | `/api/centres/{id}/staff/{userId}/payment-permission` | Admin | `{canManagePayments}` |
+
+## Phase 7: notifications, dashboards, reports, advisor
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/notifications/my?unreadOnly=` | Any signed-in user | paged |
+| GET | `/api/notifications/unread-count` | Any | |
+| POST | `/api/notifications/{id}/read`, `/api/notifications/read-all` | Any (own only) | |
+| GET | `/api/dashboard/farmer` | Farmer | |
+| GET | `/api/dashboard/centre?centreId=` | Centre staff, admin | procurement and payment totals for managers only |
+| GET | `/api/dashboard/admin` | Admin | |
+| GET | `/api/reports/{bookings\|procurements\|payments}` | Manager (own centre), admin | `from, to, centreId, cropId, status, page, size` |
+| GET | `/api/reports/{type}/export` | Same | CSV; headers `X-Report-Rows`, `X-Report-Truncated` |
+| GET | `/api/readiness/options?cropId=&centreId=` | Any | whether the advisor can run, storage list, limits |
+| POST | `/api/readiness/assessments` | Farmer | `{centreId, cropId, moisturePercent, daysSinceHarvest, storageCondition, quantity}` |
+| GET | `/api/readiness/assessments/my`, `/{id}`, `/{id}/ranked-slots` | Farmer (own) | |
+| GET | `/api/bookings/{id}/readiness-note` | Booking viewers | 204 when the booking was not made from a check |
+| POST | `/api/bookings` | Farmer | now also accepts `assessmentId` |
+| GET/POST | `/api/admin/readiness/rule-sets?cropId=` | Admin | list versions / create (`activate` flag) |
+| POST | `/api/admin/readiness/rule-sets/{id}/activate`, `/deactivate` | Admin | `{reason?}` |
+| GET | `/api/admin/ai-enablement` | Admin | per-centre status |
+| POST | `/api/admin/ai-enablement/recount` | Admin | |
+| PUT | `/api/admin/ai-enablement/{centreId}` | Admin | `{disabled, reason}` |
+| GET | `/api/centres/{id}/ai-status` | Any | also included as `ai` in the centre directory |
+| GET | `/api/reports/readiness-accuracy?centreId=&from=&to=` | Manager, admin | |
+
+## Phase 8: quality and AI
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/centres/{id}/forecast?cropId=&days=` | Centre staff, admin | 409 `AI_NOT_ENABLED` when the gate is closed |
+| GET | `/api/admin/audit-log` | Admin | `actorId, action, entityType, entityId, from, to`, paged |
+| GET | `/api/admin/health` | Admin | uptime, database response, schema version, row counts |

@@ -63,10 +63,12 @@ public class JpaStaffAssignmentRepository implements StaffAssignmentRepository {
         }
         entity.setActive(assignment.active());
         entity.setCanManageRates(assignment.canManageRates());
+        entity.setCanManagePayments(assignment.canManagePayments());
         return toDomain(jpa.save(entity));
     }
 
     private static StaffAssignment toDomain(StaffAssignmentEntity e) {
-        return new StaffAssignment(e.getId(), e.getUserId(), e.getCentreId(), e.isActive(), e.isCanManageRates());
+        return new StaffAssignment(e.getId(), e.getUserId(), e.getCentreId(), e.isActive(), e.isCanManageRates(),
+                e.isCanManagePayments());
     }
 }

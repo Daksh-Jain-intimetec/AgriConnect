@@ -27,6 +27,11 @@ public class InMemoryCentreRepository implements CentreRepository {
     }
 
     @Override
+    public List<Centre> findAll() {
+        return store.values().stream().sorted(java.util.Comparator.comparing(Centre::name)).toList();
+    }
+
+    @Override
     public List<Centre> findAllActive() {
         return store.values().stream().filter(Centre::active).toList();
     }

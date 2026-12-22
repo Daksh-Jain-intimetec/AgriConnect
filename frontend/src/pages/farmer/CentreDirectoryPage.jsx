@@ -1,3 +1,4 @@
+import { AiTag } from '../advisor/advisorFormat.jsx';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import DataTable from '../../components/DataTable.jsx';
@@ -74,7 +75,7 @@ function CentreResults({ cropId, district, q }) {
       rowKey="centreId"
       emptyText="No centre is accepting this crop right now. Try another district or check back later."
       columns={[
-        { key: 'name', header: 'Centre', render: (c) => `${c.name} (${c.code})` },
+        { key: 'name', header: 'Centre', render: (c) => (<>{c.name} ({c.code}) <AiTag ai={c.ai} /></>) },
         { key: 'location', header: 'Location', render: (c) => `${c.location}, ${c.district}` },
         {
           key: 'rate',

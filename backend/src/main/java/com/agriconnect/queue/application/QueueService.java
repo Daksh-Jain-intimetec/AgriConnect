@@ -11,6 +11,8 @@ import com.agriconnect.centre.application.CentreAccessPolicy;
 import com.agriconnect.centre.domain.Centre;
 import com.agriconnect.centre.domain.CentreRepository;
 import com.agriconnect.identity.domain.AuthenticatedUser;
+import com.agriconnect.notification.domain.NotificationCategory;
+import com.agriconnect.notification.domain.Notifier;
 import com.agriconnect.queue.domain.QueueEntry;
 import com.agriconnect.queue.domain.QueueRepository;
 import com.agriconnect.queue.domain.QueueStatus;
@@ -40,16 +42,19 @@ public class QueueService {
     private final CentreAccessPolicy access;
     private final BookingAssembler assembler;
     private final AuditRecorder audit;
+    private final Notifier notifier;
     private final Clock clock;
 
     public QueueService(BookingRepository bookings, QueueRepository queue, CentreRepository centres,
-                        CentreAccessPolicy access, BookingAssembler assembler, AuditRecorder audit, Clock clock) {
+                        CentreAccessPolicy access, BookingAssembler assembler, AuditRecorder audit, Notifier notifier,
+                        Clock clock) {
         this.bookings = bookings;
         this.queue = queue;
         this.centres = centres;
         this.access = access;
         this.assembler = assembler;
         this.audit = audit;
+        this.notifier = notifier;
         this.clock = clock;
     }
 
@@ -87,6 +92,9 @@ public class QueueService {
         audit.record(AuditEntry.of(user.userId(), "BOOKING_CHECKED_IN", "Booking", bookingId)
                 .withChange(Map.of("status", booking.status().name()),
                         Map.of("status", checkedIn.status().name(), "queueNumber", number, "queueDate", today.toString())));
+        notifier.toFarmer(booking.farmerId(), NotificationCategory.QUEUE, "Checked in: token " + number,
+                "You are checked in at " + centre.name() + " for booking " + booking.reference() + ". Your token is "
+                        + number + ". Wait to be called.", "/farmer/bookings/" + bookingId);
         return row(entry, checkedIn);
     }
 
@@ -115,7 +123,9 @@ public class QueueService {
             QueueEntry called = next.moveTo(QueueStatus.CALLED, user.userId(), now(), null);
             if (queue.changeStatus(called, QueueStatus.WAITING)) {
                 recordQueueAction(user, called, "QUEUE_CALLED", QueueStatus.WAITING, null);
-                return row(called);
+                QueueRow row = row(called);
+                notifyCalled(row);
+                return row;
             }
         }
         throw new ConflictException("QUEUE_BUSY", "Other officers are calling at the same time. Try again.");
@@ -124,7 +134,16 @@ public class QueueService {
     /** Calls one specific waiting token, for example a farmer with a medical need. */
     @Transactional
     public QueueRow call(AuthenticatedUser user, long entryId) {
-        return move(user, entryId, QueueStatus.CALLED, "QUEUE_CALLED", null, true);
+        QueueRow row = move(user, entryId, QueueStatus.CALLED, "QUEUE_CALLED", null, true);
+        notifyCalled(row);
+        return row;
+    }
+
+    private void notifyCalled(QueueRow row) {
+        Booking booking = row.summary().booking();
+        notifier.toFarmer(booking.farmerId(), NotificationCategory.QUEUE, "Token " + row.entry().number() + " called",
+                "Please come to the counter at " + row.summary().centre().name() + " now.",
+                "/farmer/bookings/" + booking.id());
     }
 
     @Transactional

@@ -17,10 +17,11 @@ Smart Farmer Procurement Management System: a React website, a Spring Boot REST 
 | 3 | Master data: crop master with quality parameters, centre master, crop acceptance, date-effective rates, staff assignment and rate permission, shared configuration | Done |
 | 4 | Slots and booking: slot planner, centre directory, booking with concurrency-safe capacity, cancellation policy, booking lists | Done |
 | 5 | Centre operations: arrivals, check-in by reference, queue tokens, call next, no-show, inspection with quality observations | Done |
-| 6 | Procurement and payment | Next |
-| 7–8 | Dashboards and advisor, quality | Planned |
+| 6 | Procurement and payment: prepare and approve at the day's rate, itemised deductions, simulated payments with idempotent status updates | Done |
+| 7 | Dashboards, reports with CSV export, in-app notifications, Readiness Advisor (scoring, slot ranking, rule set versions, accuracy report), AI enablement gate | Done |
+| 8 | Quality and AI: tests, audit log viewer, system health, security review, performance check, demand forecast | Done |
 
-Pages for later phases already appear in the menu with a "Soon" tag.
+See `docs/security-review.md` and `docs/performance.md` for the Phase 8 reviews.
 
 ## Prerequisites (Windows)
 

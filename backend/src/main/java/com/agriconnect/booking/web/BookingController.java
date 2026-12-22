@@ -41,7 +41,7 @@ public class BookingController {
     @ResponseStatus(HttpStatus.CREATED)
     public BookingDetailView book(@RequestBody BookRequest request) {
         var user = currentUser.current();
-        var booking = bookings.book(user, request.slotId(), request.quantity());
+        var booking = bookings.book(user, request.slotId(), request.quantity(), request.assessmentId());
         return BookingDetailView.from(queries.details(user, booking.id()));
     }
 

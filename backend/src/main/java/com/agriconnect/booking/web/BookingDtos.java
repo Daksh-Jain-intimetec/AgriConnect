@@ -21,7 +21,7 @@ public final class BookingDtos {
     private BookingDtos() {
     }
 
-    public record BookRequest(Long slotId, BigDecimal quantity) {
+    public record BookRequest(Long slotId, BigDecimal quantity, Long assessmentId) {
     }
 
     public record ReasonRequest(String reason) {

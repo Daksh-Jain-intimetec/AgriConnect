@@ -69,3 +69,12 @@ V4 adds `bookings.slot_date` (copied from the slot, which never moves), `procure
 `updated_at`, and `queue_entries.called_by`. Slot capacity is reserved and released only by conditional UPDATE
 statements, so the `ck_slot_reserved` check is never the first line of defence. Queue numbers are handed out while
 holding a lock on the centre row; `uk_queue_number` backs this up.
+
+## V5 (Phases 6–8)
+* `procurements` gains centre, crop, farmer, procurement date, accepted quantity, adjustment and decision reasons,
+  with one procurement per inspection and approved ≤ accepted.
+* `payments` gains centre, farmer and completed time; `staff_centre_assignments.can_manage_payments` added.
+* `readiness_rule_sets` gains wait bands, penalties, max days since harvest, notes and activation time, with at most
+  one active version per crop; `readiness_assessments` gains the moisture band and one booking per assessment.
+* Seeds placeholder rule sets (v1) for wheat, paddy and maize and the settings `advisor.enabled`,
+  `payment.max-attempts` and `forecast.window-weeks`.

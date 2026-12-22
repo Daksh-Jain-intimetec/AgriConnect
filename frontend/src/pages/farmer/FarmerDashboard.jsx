@@ -48,13 +48,12 @@ export default function FarmerDashboard() {
           )}
         </section>
         <UpcomingBookings />
-        <section className="card card--muted" aria-labelledby="readiness-card">
+        <section className="card" aria-labelledby="readiness-card">
           <h2 id="readiness-card">Readiness check</h2>
-          <p>
-            <span className="tag">Coming soon</span> The Readiness and Dispatch Advisor estimates how likely your produce
-            is to be accepted before you travel.
-          </p>
+          <p>Get an estimate of how likely your produce is to be accepted, and the slots that suit it, before you travel.</p>
+          <Link to="/farmer/readiness">Check readiness</Link>
         </section>
+        <OutcomesCard />
       </div>
     </>
   );
@@ -91,6 +90,38 @@ function UpcomingBookings() {
         <Link to="/farmer/book">Book a slot</Link>
         <Link to="/farmer/bookings">All bookings</Link>
       </p>
+    </section>
+  );
+}
+
+function OutcomesCard() {
+  const dash = useApiData('/api/dashboard/farmer');
+  const payments = useApiData('/api/payments/my', { size: 1, status: 'PENDING' });
+  return (
+    <section className="card" aria-labelledby="outcomes-card">
+      <h2 id="outcomes-card">Results and payments</h2>
+      {dash.loading ? (
+        <Loading />
+      ) : dash.error ? (
+        <ErrorMessage error={dash.error} onRetry={dash.reload} />
+      ) : (
+        <>
+          <p className="metric">
+            <strong>{dash.data.bookingsByStatus.COMPLETED ?? 0}</strong> completed bookings
+          </p>
+          <p className="metric">
+            <strong>{payments.data?.totalItems ?? 0}</strong> payments pending
+          </p>
+          <p className="metric">
+            <strong>{dash.data.unreadNotifications}</strong> unread notifications
+          </p>
+          <p className="actions">
+            <Link to="/farmer/results">Results</Link>
+            <Link to="/farmer/payments">Payments</Link>
+            <Link to="/notifications">Notifications</Link>
+          </p>
+        </>
+      )}
     </section>
   );
 }

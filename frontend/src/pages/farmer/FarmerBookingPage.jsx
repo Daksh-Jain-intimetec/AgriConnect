@@ -5,8 +5,9 @@ import { ErrorMessage, Loading, Success } from '../../components/PageState.jsx';
 import ReasonAction from '../../components/ReasonAction.jsx';
 import { useApiData } from '../../hooks/useApiData.js';
 import { usePolling } from '../../hooks/usePolling.js';
-import { formatDateTime } from '../../utils/format.js';
+import { formatDateTime, unitLabel } from '../../utils/format.js';
 import BookingDetailPanel from '../bookings/BookingDetailPanel.jsx';
+import ProcurementPanel from '../procurement/ProcurementPanel.jsx';
 
 const LIVE_STATUSES = ['CHECKED_IN'];
 
@@ -33,6 +34,9 @@ export default function FarmerBookingPage() {
       <Success>{message}</Success>
       {live && <p className="field__hint">This page refreshes every 15 seconds while you are in the queue.</p>}
       <BookingDetailPanel detail={detail.data} />
+      {['INSPECTED', 'COMPLETED'].includes(detail.data.booking.status) && (
+        <ProcurementPanel bookingId={bookingId} unit={unitLabel(detail.data.booking.crop.unit)} />
+      )}
       {actions.canCancel && (
         <section className="panel" aria-labelledby="cancel-booking">
           <h2 id="cancel-booking">Cancel this booking</h2>

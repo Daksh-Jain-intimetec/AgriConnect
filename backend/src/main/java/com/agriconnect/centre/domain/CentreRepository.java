@@ -15,6 +15,9 @@ public interface CentreRepository {
 
     List<Centre> findAllActive();
 
+    /** Every centre, active or not, by name. */
+    List<Centre> findAll();
+
     List<Centre> findByIds(Collection<Long> ids);
 
     boolean existsByCode(String code);
