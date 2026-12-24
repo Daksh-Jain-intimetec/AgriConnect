@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import DataTable from '../../components/DataTable.jsx';
 import FormField from '../../components/FormField.jsx';
+import LocationFields from '../../components/LocationFields.jsx';
 import { Empty, ErrorMessage, Loading } from '../../components/PageState.jsx';
 import { useApiData } from '../../hooks/useApiData.js';
 import { formatDate, rupees, unitLabel } from '../../utils/format.js';
@@ -12,8 +13,12 @@ export default function CentreDirectoryPage() {
   const crops = useApiData('/api/crops');
   const [params, setParams] = useSearchParams();
   const cropId = params.get('cropId') ?? '';
-  const [district, setDistrict] = useState(params.get('district') ?? '');
+  const profile = useApiData('/api/farmer/profile');
   const [text, setText] = useState(params.get('q') ?? '');
+  const home = profile.data?.place;
+  // Start in the farmer's own district; they can widen to the state or the whole country.
+  const stateId = params.get('stateId') ?? (params.has('any') ? '' : home ? String(home.stateId) : '');
+  const districtId = params.get('districtId') ?? (params.has('any') ? '' : home ? String(home.districtId) : '');
 
   const update = (changes) => {
     const next = new URLSearchParams(params);
@@ -24,7 +29,7 @@ export default function CentreDirectoryPage() {
   return (
     <>
       <h1>Centre directory</h1>
-      <p>Choose your crop to see which centres are buying it, at what rate, and when they have free slots.</p>
+      <p className="muted">Choose your crop to see which centres are buying it, at what rate, and when they have free slots.</p>
       {crops.loading ? (
         <Loading />
       ) : crops.error ? (
@@ -34,7 +39,7 @@ export default function CentreDirectoryPage() {
           className="grid-3"
           onSubmit={(e) => {
             e.preventDefault();
-            update({ district: district.trim(), q: text.trim() });
+            update({ q: text.trim() });
           }}
         >
           <FormField as="select" label="Crop" name="cropId" value={cropId} onChange={(e) => update({ cropId: e.target.value })}>
@@ -45,7 +50,6 @@ export default function CentreDirectoryPage() {
               </option>
             ))}
           </FormField>
-          <FormField label="District" name="district" value={district} onChange={(e) => setDistrict(e.target.value)} />
           <FormField label="Centre name or code" name="q" value={text} onChange={(e) => setText(e.target.value)} />
           <div className="actions">
             <button type="submit" className="button button--secondary">
@@ -54,8 +58,15 @@ export default function CentreDirectoryPage() {
           </div>
         </form>
       )}
+      <LocationFields
+        filter
+        village="none"
+        className="grid-3"
+        value={{ stateId, districtId, villageId: '' }}
+        onChange={(patch) => update({ stateId: patch.stateId ?? stateId, districtId: patch.districtId ?? '', any: '1' })}
+      />
       {cropId ? (
-        <CentreResults cropId={cropId} district={params.get('district')} q={params.get('q')} />
+        <CentreResults cropId={cropId} stateId={stateId} districtId={districtId} q={params.get('q')} />
       ) : (
         <Empty>Choose a crop to see centres.</Empty>
       )}
@@ -63,8 +74,8 @@ export default function CentreDirectoryPage() {
   );
 }
 
-function CentreResults({ cropId, district, q }) {
-  const centres = useApiData('/api/directory/centres', { cropId, district, q });
+function CentreResults({ cropId, stateId, districtId, q }) {
+  const centres = useApiData('/api/directory/centres', { cropId, stateId, districtId, q });
   return (
     <DataTable
       caption="Centres accepting this crop"
@@ -76,7 +87,7 @@ function CentreResults({ cropId, district, q }) {
       emptyText="No centre is accepting this crop right now. Try another district or check back later."
       columns={[
         { key: 'name', header: 'Centre', render: (c) => (<>{c.name} ({c.code}) <AiTag ai={c.ai} /></>) },
-        { key: 'location', header: 'Location', render: (c) => `${c.location}, ${c.district}` },
+        { key: 'place', header: 'Place', render: (c) => (c.address ? `${c.address}, ${c.place}` : c.place) },
         {
           key: 'rate',
           header: "Today's rate",

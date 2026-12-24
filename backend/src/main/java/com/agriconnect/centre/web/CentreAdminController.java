@@ -36,12 +36,12 @@ public class CentreAdminController {
 
     @GetMapping
     public PageResponse<CentreView> search(@RequestParam(required = false) String q,
-                                           @RequestParam(required = false) String district,
+                                           @RequestParam(required = false) Long districtId,
                                            @RequestParam(required = false) String status,
                                            @RequestParam(required = false) Integer page,
                                            @RequestParam(required = false) Integer size) {
         currentUser.requireRole(Role.ADMIN);
-        var search = new CentreSearch(q, district, StatusFilter.parse(status));
+        var search = new CentreSearch(q, districtId, StatusFilter.parse(status));
         return PageResponse.from(service.search(search, PageRequest.of(page, size)).map(CentreView::from));
     }
 
@@ -55,15 +55,14 @@ public class CentreAdminController {
     @ResponseStatus(HttpStatus.CREATED)
     public CentreView create(@RequestBody CentreRequest request) {
         var admin = currentUser.requireRole(Role.ADMIN);
-        return CentreView.from(service.create(admin, request.code(), request.name(), request.district(),
-                request.location()));
+        return CentreView.from(service.create(admin, request.name(), request.place(), request.address()));
     }
 
     @PutMapping("/{centreId}")
     public CentreView update(@PathVariable long centreId, @RequestBody CentreRequest request) {
         var admin = currentUser.requireRole(Role.ADMIN);
-        return CentreView.from(service.update(admin, centreId, request.name(), request.district(),
-                request.location()));
+        return CentreView.from(service.update(admin, centreId, request.name(), request.place(),
+                request.address()));
     }
 
     @PutMapping("/{centreId}/status")

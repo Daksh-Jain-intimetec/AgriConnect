@@ -9,6 +9,7 @@ import { ErrorMessage, Success } from '../../components/PageState.jsx';
 import { useApiData } from '../../hooks/useApiData.js';
 import { useForm } from '../../hooks/useForm.js';
 import * as rules from '../../hooks/validation.js';
+import UserEditPanel from './UserEditPanel.jsx';
 
 const STAFF_ROLES = [Roles.OFFICER, Roles.MANAGER, Roles.ADMIN];
 
@@ -17,6 +18,7 @@ export default function UserManagementPage() {
   const users = useApiData('/api/admin/users', { ...filters, size: 20 });
   const [message, setMessage] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [editingId, setEditingId] = useState(null);
   const { api, user: me } = useAuth();
 
   const setFilter = (event) => setFilters((f) => ({ ...f, [event.target.name]: event.target.value, page: 0 }));
@@ -48,6 +50,18 @@ export default function UserManagementPage() {
   return (
     <>
       <h1>Users and roles</h1>
+      {editingId && (
+        <UserEditPanel
+          key={editingId}
+          userId={editingId}
+          onClose={() => setEditingId(null)}
+          onSaved={(saved) => {
+            setEditingId(null);
+            setMessage(`Saved ${saved.fullName}.`);
+            users.reload();
+          }}
+        />
+      )}
       <section className="panel" aria-labelledby="search-title">
         <h2 id="search-title" className="visually-hidden">
           Search users
@@ -88,9 +102,17 @@ export default function UserManagementPage() {
               header: 'Actions',
               render: (r) =>
                 r.id === me.id ? (
-                  <em>You</em>
+                  <span className="actions">
+                    <button type="button" className="button button--link" onClick={() => setEditingId(r.id)}>
+                      Edit <span className="visually-hidden">{r.fullName}</span>
+                    </button>
+                    <em>You</em>
+                  </span>
                 ) : (
                   <span className="actions">
+                    <button type="button" className="button button--link" onClick={() => setEditingId(r.id)}>
+                      Edit <span className="visually-hidden">{r.fullName}</span>
+                    </button>
                     <button type="button" className="button button--link" onClick={() => toggleStatus(r)}>
                       {r.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
                     </button>

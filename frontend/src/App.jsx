@@ -47,6 +47,11 @@ import MyBookingsPage from './pages/farmer/MyBookingsPage.jsx';
 import BookingsPage from './pages/manager/BookingsPage.jsx';
 import SlotPlannerPage from './pages/manager/SlotPlannerPage.jsx';
 import StaffBookingPage from './pages/centre/StaffBookingPage.jsx';
+import VerifyMobilePage from './pages/farmer/VerifyMobilePage.jsx';
+import FarmerRequirementsPage from './pages/farmer/FarmerRequirementsPage.jsx';
+import LandVerificationPage from './pages/admin/LandVerificationPage.jsx';
+import LocationsPage from './pages/admin/LocationsPage.jsx';
+import CropRequirementsPage from './pages/requirements/CropRequirementsPage.jsx';
 
 const guarded = (roles, element) => <RequireRole roles={roles}>{element}</RequireRole>;
 // Managers can run the counter at their own centres too; the server checks the assignment either way.
@@ -70,6 +75,8 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/farmer" element={guarded([Roles.FARMER], <FarmerDashboard />)} />
         <Route path="/farmer/profile" element={guarded([Roles.FARMER], <ProfilePage />)} />
+        <Route path="/farmer/verify-mobile" element={guarded([Roles.FARMER], <VerifyMobilePage />)} />
+        <Route path="/farmer/requirements" element={guarded([Roles.FARMER], <FarmerRequirementsPage />)} />
         <Route path="/farmer/land-and-crops" element={guarded([Roles.FARMER], <LandAndCropsPage />)} />
         <Route path="/farmer/centres" element={guarded([Roles.FARMER], <CentreDirectoryPage />)} />
         <Route path="/farmer/book" element={guarded([Roles.FARMER], <BookSlotPage />)} />
@@ -87,8 +94,12 @@ export default function App() {
         <Route path="/manager" element={guarded([Roles.MANAGER], <ManagerDashboard />)} />
         <Route path="/manager/crops" element={guarded([Roles.MANAGER], <CropAcceptancePage />)} />
         <Route path="/manager/staff" element={guarded([Roles.MANAGER], <StaffAssignmentPage />)} />
+        <Route path="/manager/requirements" element={guarded([Roles.MANAGER], <CropRequirementsPage />)} />
         <Route path="/admin" element={guarded([Roles.ADMIN], <AdminDashboard />)} />
         <Route path="/admin/users" element={guarded([Roles.ADMIN], <UserManagementPage />)} />
+        <Route path="/admin/land-verification" element={guarded([Roles.ADMIN], <LandVerificationPage />)} />
+        <Route path="/admin/locations" element={guarded([Roles.ADMIN], <LocationsPage />)} />
+        <Route path="/admin/requirements" element={guarded([Roles.ADMIN], <CropRequirementsPage />)} />
         <Route path="/admin/crops" element={guarded([Roles.ADMIN], <CropMasterPage />)} />
         <Route path="/admin/centres" element={guarded([Roles.ADMIN], <CentreMasterPage />)} />
         <Route path="/admin/centres/:centreId" element={guarded([Roles.ADMIN], <CentreDetailPage />)} />

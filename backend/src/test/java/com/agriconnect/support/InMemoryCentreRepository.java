@@ -49,7 +49,7 @@ public class InMemoryCentreRepository implements CentreRepository {
     @Override
     public Centre save(Centre centre) {
         long id = centre.id() == null ? nextId++ : centre.id();
-        Centre stored = new Centre(id, centre.code(), centre.name(), centre.district(), centre.location(),
+        Centre stored = new Centre(id, centre.code(), centre.name(), centre.location(), centre.address(),
                 centre.active());
         store.put(id, stored);
         return stored;

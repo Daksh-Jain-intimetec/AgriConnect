@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext.jsx';
+import { DashCard, Greeting, StatCard, StatGrid } from '../../components/Dashboard.jsx';
 import DataTable from '../../components/DataTable.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { useApiData } from '../../hooks/useApiData.js';
@@ -7,15 +7,21 @@ import CentrePicker from '../../components/CentrePicker.jsx';
 import { TodayAtCentre } from '../officer/OfficerDashboard.jsx';
 import { ErrorMessage, Loading } from '../../components/PageState.jsx';
 import { quantity, rupees } from '../../utils/format.js';
-import { AiTag } from '../advisor/advisorFormat.jsx';
 
 export default function ManagerDashboard() {
   const { user } = useAuth();
   const centres = useApiData('/api/centres/mine');
   return (
     <>
-      <h1>Centre dashboard</h1>
-      <p>Welcome, {user.fullName}.</p>
+      <Greeting name={user.fullName}>Centre manager</Greeting>
+      <CentrePicker>
+        {(centre) => (
+          <div key={centre.id}>
+            <CentreNumbers centre={centre} />
+            <TodayAtCentre centre={centre} />
+          </div>
+        )}
+      </CentrePicker>
       <section className="panel" aria-labelledby="my-centres">
         <h2 id="my-centres">Your centres</h2>
         <DataTable
@@ -32,25 +38,6 @@ export default function ManagerDashboard() {
             { key: 'canManageRates', header: 'Can change rates', render: (c) => (c.canManageRates ? 'Yes' : 'No') },
           ]}
         />
-        <p className="actions">
-          <Link to="/manager/slots">Slots and capacity</Link>
-          <Link to="/manager/bookings">Bookings</Link>
-          <Link to="/manager/crops">Crop acceptance and rates</Link>
-          <Link to="/manager/staff">Staff assignment</Link>
-        </p>
-      </section>
-      <section className="panel" aria-labelledby="centre-numbers">
-        <h2 id="centre-numbers">Centre numbers</h2>
-        <CentrePicker>{(centre) => <CentreNumbers key={centre.id} centre={centre} />}</CentrePicker>
-      </section>
-      <section className="panel" aria-labelledby="today">
-        <h2 id="today">Today at the counter</h2>
-        <p className="actions">
-          <Link to="/officer/arrivals">Arrivals</Link>
-          <Link to="/officer/check-in">Check in by reference</Link>
-          <Link to="/officer/queue">Queue</Link>
-        </p>
-        <CentrePicker>{(centre) => <TodayAtCentre key={centre.id} centre={centre} />}</CentrePicker>
       </section>
     </>
   );
@@ -65,57 +52,65 @@ export function CentreNumbers({ centre }) {
   const p = d.procurementsThisMonth;
   const paid = d.paymentsByStatus.COMPLETED;
   const open = ['PENDING', 'PROCESSING', 'FAILED', 'ON_HOLD'].reduce((n, s) => n + (d.paymentsByStatus[s]?.count ?? 0), 0);
+  const aiOn = d.ai.reached && !d.ai.adminDisabled;
   return (
     <>
-      <p>
-        AI features: {d.ai.reached && !d.ai.adminDisabled ? 'enabled' : <AiTag ai={{ aiEnabled: false, aiStatus: d.ai.adminDisabled ? 'DISABLED_BY_ADMIN' : 'COMING_SOON', progressLabel: `${d.ai.completedBookings} / ${d.ai.threshold} completed bookings` }} />}
-      </p>
-      <div className="cards">
-        <section className="card">
-          <h3>Capacity today</h3>
+      <StatGrid>
+        <StatCard icon="clipboard-check" tone="amber" label="To approve" value={p?.pending ?? 0} note={`${d.awaitingProcurement} inspected, not yet prepared`} />
+        <StatCard icon="scale" label="Procured this month" value={rupees(p?.netApproved ?? 0)} note={p ? `${p.approved} approved, ${p.declined} declined` : undefined} />
+        <StatCard icon="wallet" tone="blue" label="Payments completed" value={paid?.count ?? 0} note={`${rupees(paid?.amount ?? 0)} · ${open} still open`} />
+        <StatCard
+          icon="sparkles"
+          tone="grey"
+          label="AI features"
+          value={aiOn ? 'On' : d.ai.adminDisabled ? 'Off' : 'Coming soon'}
+          note={aiOn ? undefined : `${d.ai.completedBookings} / ${d.ai.threshold} completed bookings`}
+        />
+      </StatGrid>
+      <div className="dash-grid">
+        <DashCard title="Capacity today" icon="calendar">
           {d.capacityToday.length ? (
-            <ul className="link-list">
-              {d.capacityToday.map((c) => (
-                <li key={c.cropId}>
-                  {c.crop}: {quantity(c.reserved, c.unit)} booked of {quantity(c.capacity, c.unit)} ({c.slots} slots)
-                </li>
-              ))}
+            <ul className="capacity">
+              {d.capacityToday.map((c) => {
+                const pct = Number(c.capacity) > 0 ? Math.min(100, Math.round((Number(c.reserved) / Number(c.capacity)) * 100)) : 0;
+                return (
+                  <li key={c.cropId}>
+                    <span className="capacity__label">
+                      <strong>{c.crop}</strong>
+                      <span className="muted">
+                        {quantity(c.reserved, c.unit)} of {quantity(c.capacity, c.unit)} · {c.slots} slots
+                      </span>
+                    </span>
+                    <span className="capacity__bar" role="img" aria-label={`${pct}% booked`}>
+                      <span style={{ width: `${pct}%` }} />
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
-            <p>No slots today.</p>
+            <p className="muted">No slots today.</p>
           )}
-        </section>
-        <section className="card">
-          <h3>Waiting on you</h3>
-          <p className="metric">
-            <strong>{p?.pending ?? 0}</strong> to approve
-          </p>
-          <p className="metric">
-            <strong>{d.awaitingProcurement}</strong> inspected, not yet prepared
-          </p>
-          <Link to="/manager/approvals">Approvals</Link>
-        </section>
-        {p && (
-          <section className="card">
-            <h3>Procured this month</h3>
-            <p className="metric">
-              <strong>{rupees(p.netApproved)}</strong>
-            </p>
-            <p className="field__hint">
-              {p.approved} approved, {p.declined} declined
-              {p.approvedByCrop.map((c) => `; ${c.crop} ${quantity(c.quantity, c.unit)}`).join('')}
-            </p>
-          </section>
+        </DashCard>
+        {p && p.approvedByCrop.length > 0 && (
+          <DashCard title="Approved this month by crop" icon="leaf">
+            <dl className="details">
+              {p.approvedByCrop.map((c) => (
+                <FragmentPair key={c.crop} label={c.crop} value={quantity(c.quantity, c.unit)} />
+              ))}
+            </dl>
+          </DashCard>
         )}
-        <section className="card">
-          <h3>Payments</h3>
-          <p className="metric">
-            <strong>{paid?.count ?? 0}</strong> completed ({rupees(paid?.amount ?? 0)})
-          </p>
-          <p className="field__hint">{open} still open</p>
-          <Link to="/manager/payments">Payment summary</Link>
-        </section>
       </div>
+    </>
+  );
+}
+
+function FragmentPair({ label, value }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
     </>
   );
 }

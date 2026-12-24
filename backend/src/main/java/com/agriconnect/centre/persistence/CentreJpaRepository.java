@@ -24,10 +24,10 @@ public interface CentreJpaRepository extends JpaRepository<CentreEntity, Long> {
 
     @Query("""
             select c from CentreEntity c
-            where (:text is null or lower(c.name) like :text or lower(c.code) like :text or lower(c.location) like :text)
-              and (:district is null or lower(c.district) = :district)
+            where (:text is null or lower(c.name) like :text or lower(c.code) like :text or lower(c.address) like :text)
+              and (:districtId is null or c.district.id = :districtId)
               and (:active is null or c.active = :active)
             """)
-    Page<CentreEntity> search(@Param("text") String text, @Param("district") String district,
+    Page<CentreEntity> search(@Param("text") String text, @Param("districtId") Long districtId,
                               @Param("active") Boolean active, Pageable pageable);
 }

@@ -2,6 +2,7 @@ package com.agriconnect.farmer.application;
 
 import com.agriconnect.audit.domain.AuditEntry;
 import com.agriconnect.audit.domain.AuditRecorder;
+import com.agriconnect.farmer.domain.FarmerCode;
 import com.agriconnect.farmer.domain.FarmerProfile;
 import com.agriconnect.farmer.domain.FarmerProfileRepository;
 import com.agriconnect.farmer.domain.FarmerRegistration;
@@ -9,6 +10,9 @@ import com.agriconnect.identity.domain.PasswordHasher;
 import com.agriconnect.identity.domain.Role;
 import com.agriconnect.identity.domain.UserAccount;
 import com.agriconnect.identity.domain.UserRepository;
+import com.agriconnect.location.application.LocationService;
+import com.agriconnect.location.domain.LocationRef;
+import com.agriconnect.shared.domain.CodeSequence;
 import com.agriconnect.shared.domain.FieldError;
 import com.agriconnect.shared.domain.ValidationException;
 import java.time.Clock;
@@ -26,32 +30,44 @@ public class FarmerRegistrationService {
     private final UserRepository users;
     private final FarmerProfileRepository profiles;
     private final PasswordHasher passwordHasher;
+    private final LocationService locations;
+    private final CodeSequence codes;
     private final AuditRecorder audit;
     private final Clock clock;
 
     public FarmerRegistrationService(UserRepository users, FarmerProfileRepository profiles,
-                                     PasswordHasher passwordHasher, AuditRecorder audit, Clock clock) {
+                                     PasswordHasher passwordHasher, LocationService locations, CodeSequence codes,
+                                     AuditRecorder audit, Clock clock) {
         this.users = users;
         this.profiles = profiles;
         this.passwordHasher = passwordHasher;
+        this.locations = locations;
+        this.codes = codes;
         this.audit = audit;
         this.clock = clock;
     }
 
-    /** Creates the user account and farmer profile together; neither exists without the other. */
+    /**
+     * Creates the user account and farmer profile together; neither exists without the other. The farmer gets the
+     * next KIS- code and starts unverified until they enter the one-time password sent to their mobile.
+     */
     @Transactional
-    public UserAccount register(FarmerRegistration registration) {
+    public Registered register(FarmerRegistration registration) {
         registration.validate();
+        LocationRef location = locations.resolve(registration.location(), true);
         rejectDuplicates(registration);
         UserAccount user = users.save(UserAccount.register(registration.fullName(), registration.email(),
                 registration.mobile(), passwordHasher.hash(registration.password()), Set.of(Role.FARMER),
                 Instant.now(clock)));
-        FarmerProfile profile = profiles.save(FarmerProfile.newlyRegistered(user.id(), registration.village(),
-                registration.district(), registration.state()));
+        String farmerCode = FarmerCode.of(codes.next(CodeSequence.FARMER));
+        FarmerProfile profile = profiles.save(FarmerProfile.newlyRegistered(user.id(), farmerCode, location));
         audit.record(AuditEntry.of(user.id(), "FARMER_REGISTERED", "FarmerProfile", profile.id())
-                .withChange(null, Map.of("district", profile.district(),
+                .withChange(null, Map.of("farmerCode", farmerCode, "district", profile.district(),
                         "verificationStatus", profile.verificationStatus().name())));
-        return user;
+        return new Registered(user, profile);
+    }
+
+    public record Registered(UserAccount user, FarmerProfile profile) {
     }
 
     private void rejectDuplicates(FarmerRegistration registration) {

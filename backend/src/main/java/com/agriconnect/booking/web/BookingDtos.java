@@ -34,7 +34,7 @@ public final class BookingDtos {
     public record CropRef(long id, String name, String unit, List<QualityParameter> qualityParameters) {
     }
 
-    public record FarmerRef(String name, String mobile, String village, String district) {
+    public record FarmerRef(String farmerCode, String name, String mobile, String village, String district) {
     }
 
     public record QueueRef(long id, int number, String status, Instant checkedInAt, Instant calledAt,
@@ -65,7 +65,7 @@ public final class BookingDtos {
                     s.slot().endTime(), b.declaredQuantity().value(),
                     new CentreRef(s.centre().id(), s.centre().code(), s.centre().name()),
                     new CropRef(s.crop().id(), s.crop().name(), s.crop().unit().name(), s.crop().qualityParameters()),
-                    s.farmer().map(f -> new FarmerRef(f.name(), f.mobile(), f.village(), f.district())).orElse(null),
+                    s.farmer().map(f -> new FarmerRef(f.farmerCode(), f.name(), f.mobile(), f.village(), f.district())).orElse(null),
                     s.queue().map(QueueRef::from).orElse(null),
                     s.inspection().map(InspectionView::from).orElse(null),
                     b.createdAt());

@@ -33,11 +33,19 @@ public class InMemoryFarmerProfileRepository implements FarmerProfileRepository 
         return findByUserId(userId);
     }
 
+    /** Tests set who grows what directly: districtId -> cropId -> user ids. */
+    public final Map<Long, Map<Long, List<Long>>> growers = new HashMap<>();
+
+    @Override
+    public List<Long> activeUserIdsGrowing(long districtId, long cropId) {
+        return growers.getOrDefault(districtId, Map.of()).getOrDefault(cropId, List.of());
+    }
+
     @Override
     public FarmerProfile save(FarmerProfile profile) {
         long id = profile.id() == null ? nextId++ : profile.id();
-        FarmerProfile stored = new FarmerProfile(id, profile.userId(), profile.village(), profile.district(),
-                profile.state(), profile.verificationStatus());
+        FarmerProfile stored = new FarmerProfile(id, profile.userId(), profile.farmerCode(), profile.location(),
+                profile.verificationStatus(), profile.mobileVerifiedAt());
         byId.put(id, stored);
         return stored;
     }

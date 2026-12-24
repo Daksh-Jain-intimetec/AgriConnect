@@ -14,6 +14,7 @@ import com.agriconnect.identity.domain.Role;
 import com.agriconnect.identity.domain.StaffAssignment;
 import com.agriconnect.shared.domain.ConflictException;
 import com.agriconnect.shared.domain.ForbiddenException;
+import com.agriconnect.support.TestPlaces;
 import com.agriconnect.support.FixedClock;
 import com.agriconnect.support.InMemoryCentreCropRepository;
 import com.agriconnect.support.InMemoryCentreRepository;
@@ -50,8 +51,8 @@ class CentreCropServiceTest {
 
     @BeforeEach
     void setUp() {
-        centreId = centres.save(Centre.create("KNL-01", "Kurnool", "Kurnool", "Market yard")).id();
-        otherCentreId = centres.save(Centre.create("ATP-01", "Anantapur", "Anantapur", "Yard")).id();
+        centreId = centres.save(Centre.create("INPC00001", "Kurnool", TestPlaces.KURNOOL, "Market yard")).id();
+        otherCentreId = centres.save(Centre.create("INPC00002", "Anantapur", TestPlaces.ANANTAPUR, "Yard")).id();
         wheatId = crops.save(Crop.create("WHEAT", "Wheat", CropUnit.QUINTAL, List.of())).id();
         assignments.save(StaffAssignment.assign(MANAGER.userId(), centreId, false), ADMIN.userId());
         assignments.save(StaffAssignment.assign(OFFICER.userId(), centreId, false), ADMIN.userId());

@@ -44,6 +44,11 @@ export class ApiClient {
     return this.#request('PUT', path, body);
   }
 
+  /** Sends a multipart form (file uploads). The browser sets the boundary header itself. */
+  postForm(path, formData) {
+    return this.#request('POST', path, formData);
+  }
+
   /** Downloads a file (such as a CSV report) with the same auth and error handling. Returns { blob, fileName }. */
   async download(path, query) {
     const headers = {};
@@ -60,7 +65,7 @@ export class ApiClient {
     const match = /filename="?([^";]+)"?/.exec(disposition);
     return {
       blob: await response.blob(),
-      fileName: match ? match[1] : 'download.csv',
+      fileName: match ? match[1] : 'download',
       truncated: response.headers.get('X-Report-Truncated') === 'true',
     };
   }
@@ -69,14 +74,15 @@ export class ApiClient {
     const headers = { Accept: 'application/json' };
     const token = this.#getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
 
     let response;
     try {
       response = await this.#fetch(this.#baseUrl + path, {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined || isForm ? body : JSON.stringify(body),
       });
     } catch {
       throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE);

@@ -9,6 +9,10 @@ import com.agriconnect.centre.domain.CentreSearch;
 import com.agriconnect.identity.domain.AuthenticatedUser;
 import com.agriconnect.identity.domain.StaffAssignment;
 import com.agriconnect.identity.domain.StaffAssignmentRepository;
+import com.agriconnect.location.application.LocationService;
+import com.agriconnect.location.domain.LocationRef;
+import com.agriconnect.location.domain.LocationSelection;
+import com.agriconnect.shared.domain.CodeSequence;
 import com.agriconnect.shared.domain.ConflictException;
 import com.agriconnect.shared.domain.NotFoundException;
 import com.agriconnect.shared.domain.Page;
@@ -28,11 +32,16 @@ public class CentreMasterService {
 
     private final CentreRepository centres;
     private final StaffAssignmentRepository assignments;
+    private final LocationService locations;
+    private final CodeSequence codes;
     private final AuditRecorder audit;
 
-    public CentreMasterService(CentreRepository centres, StaffAssignmentRepository assignments, AuditRecorder audit) {
+    public CentreMasterService(CentreRepository centres, StaffAssignmentRepository assignments,
+                               LocationService locations, CodeSequence codes, AuditRecorder audit) {
         this.centres = centres;
         this.assignments = assignments;
+        this.locations = locations;
+        this.codes = codes;
         this.audit = audit;
     }
 
@@ -46,9 +55,12 @@ public class CentreMasterService {
         return load(centreId);
     }
 
+    /** The code is issued here (INPC00001, INPC00002, ...); admins no longer type it. */
     @Transactional
-    public Centre create(AuthenticatedUser admin, String code, String name, String district, String location) {
-        Centre candidate = Centre.create(code, name, district, location);
+    public Centre create(AuthenticatedUser admin, String name, LocationSelection place, String address) {
+        LocationRef location = locations.resolve(place, false);
+        Centre.create("INPC00000", name, location, address); // validate before a code is used up
+        Centre candidate = Centre.create(Centre.codeFor(codes.next(CodeSequence.CENTRE)), name, location, address);
         if (centres.existsByCode(candidate.code())) {
             throw new ConflictException("CENTRE_CODE_TAKEN",
                     "A centre with code " + candidate.code() + " already exists.");
@@ -60,9 +72,11 @@ public class CentreMasterService {
     }
 
     @Transactional
-    public Centre update(AuthenticatedUser admin, long centreId, String name, String district, String location) {
+    public Centre update(AuthenticatedUser admin, long centreId, String name, LocationSelection place,
+                         String address) {
         Centre before = load(centreId);
-        Centre saved = centres.save(before.withDetails(name, district, location));
+        LocationRef location = locations.resolve(place, false);
+        Centre saved = centres.save(before.withDetails(name, location, address));
         audit.record(AuditEntry.of(admin.userId(), "CENTRE_UPDATED", "Centre", centreId)
                 .withChange(snapshot(before), snapshot(saved)));
         return saved;
@@ -106,8 +120,8 @@ public class CentreMasterService {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("code", centre.code());
         values.put("name", centre.name());
-        values.put("district", centre.district());
-        values.put("location", centre.location());
+        values.put("place", centre.location().label());
+        values.put("address", centre.address());
         return values;
     }
 

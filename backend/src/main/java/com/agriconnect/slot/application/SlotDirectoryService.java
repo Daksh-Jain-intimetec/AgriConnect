@@ -54,7 +54,7 @@ public class SlotDirectoryService {
     }
 
     @Transactional(readOnly = true)
-    public List<CentreOption> centresFor(Long cropId, String district, String text) {
+    public List<CentreOption> centresFor(Long cropId, Long stateId, Long districtId, String text) {
         if (cropId == null) {
             throw ValidationException.single("cropId", "Choose a crop.");
         }
@@ -65,14 +65,15 @@ public class SlotDirectoryService {
         Map<Long, List<Slot>> slotsByCentre = slots.findOpen(centreIds, crop.id(), today,
                         today.plusDays(LOOKAHEAD_DAYS)).stream()
                 .collect(Collectors.groupingBy(Slot::centreId));
-        String districtFilter = normalise(district);
         String textFilter = normalise(text);
         return centres.findByIds(centreIds).stream()
                 .filter(Centre::active)
-                .filter(c -> districtFilter == null || c.district().toLowerCase(Locale.ROOT).equals(districtFilter))
+                .filter(c -> stateId == null || c.location().stateId() == stateId)
+                .filter(c -> districtId == null || c.districtId() == districtId)
                 .filter(c -> textFilter == null || c.name().toLowerCase(Locale.ROOT).contains(textFilter)
                         || c.code().toLowerCase(Locale.ROOT).contains(textFilter)
-                        || c.location().toLowerCase(Locale.ROOT).contains(textFilter))
+                        || c.address().toLowerCase(Locale.ROOT).contains(textFilter)
+                        || c.location().label().toLowerCase(Locale.ROOT).contains(textFilter))
                 .map(centre -> {
                     RateSchedule schedule = new RateSchedule(rates.findByCentreAndCrop(centre.id(), crop.id()));
                     List<Slot> bookable = slotsByCentre.getOrDefault(centre.id(), List.of()).stream()

@@ -142,3 +142,15 @@ These are seeded as synthetic data so the system runs. They are configuration, n
 * **Business time zone.** The server pins its time zone to India time (`Asia/Kolkata`, overridable with
   `AGRICONNECT_TIME_ZONE`). Without this, a server running in UTC showed a 14:00 slot as 08:30. On a PC already set
   to India time nothing changes.
+
+## Farmer onboarding, locations and the soft redesign (V6)
+
+- **Mobile OTP.** Farmers confirm their number with a 6-digit code. Codes are stored only as an HMAC (keyed from the JWT secret), expire after 5 minutes, allow 5 tries, can be resent after 60 seconds and at most 5 times an hour. All limits are in Shared configuration. No SMS provider is connected yet: the code is written to the back-end log (mobile masked), and with `AGRICONNECT_OTP_SHOW_CODE=true` it is also shown on the page for local testing. Changing the mobile number means verifying again.
+- **Booking gate.** With `farmer.verification.enabled` on, a farmer can book or run a readiness check only when the mobile number is verified, at least one land record is verified, and the account is not on hold. The dashboard shows one "next step" banner until then.
+- **Land records.** Each record needs survey number, state/district/village from the picklists, a free-text address and 1–5 documents (PDF, JPG or PNG, 5 MB each, checked by file content, not by name). Admins verify or reject with a reason; a rejected record can be fixed and resubmitted. Documents are stored on disk under `AGRICONNECT_UPLOAD_DIR` and only the owner or an admin can download them.
+- **Locations.** States and districts are seeded (36 states/UTs, ~725 districts). Villages are added by admins in bulk on the Locations page, and existing free-text villages were converted during the migration. Every address in the system (farmer, land, centre, filters) is picked from these lists, and the server rejects a district that does not belong to the chosen state.
+- **Codes.** Farmer IDs are `KIS-00001` style and centre codes `INPC00001` style, issued from a `code_sequences` table so they never repeat. Existing centres were renumbered by id during the migration; existing farmers got codes in id order.
+- **Crop requirements.** A manager (or admin) publishes what a centre wants to buy; every farmer in the centre's district who has declared that crop is notified at once, and farmers see current requirements on their dashboard.
+- **Admin user editing.** Admins can change name, email and mobile for any user, and for farmers also their address and account verification status (with a reason the farmer sees).
+- **Excel reports.** Reports download as `.xlsx` by default (CSV is still offered). The workbook is written with the JDK's zip support, so no spreadsheet library was added.
+- **Look and navigation.** Soft white cards, pastel status pills and a white collapsible side panel with icons. The side panel is the only navigation: dashboards show information and at most one "next step" button. The panel state is remembered per browser.
