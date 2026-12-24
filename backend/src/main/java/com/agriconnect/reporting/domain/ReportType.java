@@ -43,6 +43,11 @@ public enum ReportType {
         return columns;
     }
 
+    /** "Bookings", "Procurements", "Payments": the Excel sheet name. */
+    public String title() {
+        return Character.toUpperCase(slug.charAt(0)) + slug.substring(1);
+    }
+
     public record Column(String key, String label) {
     }
 }

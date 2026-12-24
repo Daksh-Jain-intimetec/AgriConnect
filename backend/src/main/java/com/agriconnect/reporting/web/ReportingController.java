@@ -15,7 +15,6 @@ import com.agriconnect.reporting.domain.ReportType;
 import com.agriconnect.shared.domain.PageRequest;
 import com.agriconnect.shared.domain.ValidationException;
 import com.agriconnect.shared.web.PageResponse;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -30,12 +29,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Dashboards, reports with CSV export, the audit log viewer and system health. */
+/** Dashboards, reports with Excel (or CSV) export, the audit log viewer and system health. */
 @RestController
 public class ReportingController {
 
     /** Byte order mark so Excel opens the UTF-8 file with the rupee sign and Indian names intact. */
-    private static final String BOM = "\uFEFF";
 
     private final DashboardService dashboards;
     private final ReportService reports;
@@ -86,15 +84,18 @@ public class ReportingController {
                                          @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate to,
                                          @RequestParam(required = false) Long centreId,
                                          @RequestParam(required = false) Long cropId,
-                                         @RequestParam(required = false) String status) {
-        var export = reports.export(currentUser.current(), type, new ReportFilter(from, to, centreId, cropId, status));
+                                         @RequestParam(required = false) String status,
+                                         @RequestParam(required = false) String format) {
+        var export = reports.export(currentUser.current(), type, new ReportFilter(from, to, centreId, cropId, status),
+                format);
         return ResponseEntity.ok()
-                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .contentType(MediaType.parseMediaType(export.contentType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(export.fileName()).build().toString())
                 .header("X-Report-Rows", String.valueOf(export.rows()))
                 .header("X-Report-Truncated", String.valueOf(export.truncated()))
-                .body((BOM + export.csv()).getBytes(StandardCharsets.UTF_8));
+                .header("X-Content-Type-Options", "nosniff")
+                .body(export.content());
     }
 
     @GetMapping("/api/admin/audit-log")

@@ -16,6 +16,7 @@ import com.agriconnect.centre.domain.RateConfigRepository;
 import com.agriconnect.centre.domain.RateSchedule;
 import com.agriconnect.crop.domain.Crop;
 import com.agriconnect.crop.domain.CropRepository;
+import com.agriconnect.farmer.domain.BookingEligibility;
 import com.agriconnect.farmer.domain.FarmerProfile;
 import com.agriconnect.farmer.domain.FarmerProfileRepository;
 import com.agriconnect.booking.domain.ReadinessLink;
@@ -59,14 +60,15 @@ public class BookingService {
     private final AuditRecorder audit;
     private final Notifier notifier;
     private final ReadinessLink readiness;
+    private final BookingEligibility eligibility;
     private final Clock clock;
     private final RandomGenerator random;
 
     public BookingService(FarmerProfileRepository farmers, SlotRepository slots, CentreRepository centres,
                           CropRepository crops, CentreCropRepository centreCrops, RateConfigRepository rates,
                           BookingRepository bookings, CentreAccessPolicy access, BookingPolicySettings settings,
-                          AuditRecorder audit, Notifier notifier, ReadinessLink readiness, Clock clock,
-                          RandomGenerator random) {
+                          AuditRecorder audit, Notifier notifier, ReadinessLink readiness,
+                          BookingEligibility eligibility, Clock clock, RandomGenerator random) {
         this.farmers = farmers;
         this.slots = slots;
         this.centres = centres;
@@ -79,6 +81,7 @@ public class BookingService {
         this.audit = audit;
         this.notifier = notifier;
         this.readiness = readiness;
+        this.eligibility = eligibility;
         this.clock = clock;
         this.random = random;
     }
@@ -109,6 +112,7 @@ public class BookingService {
         // held, so the duplicate check below sees bookings committed by the farmer's other requests.
         FarmerProfile farmer = farmers.lockByUserId(user.userId())
                 .orElseThrow(() -> new ForbiddenException("Complete your farmer registration before booking."));
+        eligibility.requireCanBook(farmer);
         Slot slot = slots.findById(slotId).orElseThrow(() -> new NotFoundException("Slot", slotId));
         requireBookable(slot);
         Quantity wanted = Quantity.of(quantity);

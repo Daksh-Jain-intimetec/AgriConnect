@@ -22,8 +22,9 @@ public class FarmerRegistrationController {
     @PostMapping("/api/auth/register")
     @ResponseStatus(HttpStatus.CREATED)
     public RegisteredResponse register(@RequestBody RegisterRequest request) {
-        var user = registration.register(new FarmerRegistration(request.fullName(), request.mobile(),
-                request.email(), request.village(), request.district(), request.state(), request.password()));
-        return new RegisteredResponse(user.id(), "Registration successful. You can now log in.");
+        var result = registration.register(new FarmerRegistration(request.fullName(), request.mobile(),
+                request.email(), request.location(), request.password()));
+        return new RegisteredResponse(result.user().id(), result.profile().farmerCode(),
+                "Registration successful. Verify your mobile number to start booking.");
     }
 }

@@ -1,6 +1,6 @@
-import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import CentrePicker from '../../components/CentrePicker.jsx';
+import { Greeting, StatCard, StatGrid } from '../../components/Dashboard.jsx';
 import { ErrorMessage, Loading } from '../../components/PageState.jsx';
 import { useApiData } from '../../hooks/useApiData.js';
 import { usePolling } from '../../hooks/usePolling.js';
@@ -9,8 +9,7 @@ export default function OfficerDashboard() {
   const { user } = useAuth();
   return (
     <>
-      <h1>Officer dashboard</h1>
-      <p>Welcome, {user.fullName}.</p>
+      <Greeting name={user.fullName}>Procurement officer</Greeting>
       <CentrePicker>{(centre) => <TodayAtCentre key={centre.id} centre={centre} />}</CentrePicker>
     </>
   );
@@ -24,26 +23,19 @@ export function TodayAtCentre({ centre }) {
   if (summary.error) return <ErrorMessage error={summary.error} onRetry={summary.reload} />;
   const b = summary.data.bookings;
   const q = summary.data.queue;
-  const cards = [
-    ['Still expected', b.CONFIRMED, 'Confirmed bookings not yet checked in', '/officer/arrivals'],
-    ['Waiting in queue', q.WAITING, 'Checked in, not yet called', '/officer/queue'],
-    ['At the counter', q.CALLED + q.IN_SERVICE, 'Called or being inspected', '/officer/inspections'],
-    ['Inspected today', b.INSPECTED + b.COMPLETED, 'Inspection recorded', '/officer/arrivals'],
-    ['No-shows', b.NO_SHOW, 'Marked absent today', '/officer/arrivals'],
-    ['Cancelled', b.CANCELLED, 'Cancelled bookings for today', '/officer/arrivals'],
-  ];
   return (
-    <div className="cards">
-      {cards.map(([title, value, hint, to]) => (
-        <section key={title} className="card">
-          <h2>{title}</h2>
-          <p className="metric">
-            <strong>{value}</strong>
-          </p>
-          <p className="field__hint">{hint}</p>
-          <Link to={to}>Open</Link>
-        </section>
-      ))}
-    </div>
+    <>
+      <h2 className="section-title">
+        Today at {centre.name} <span className="muted reference">{centre.code}</span>
+      </h2>
+      <StatGrid>
+        <StatCard icon="calendar" label="Still expected" value={b.CONFIRMED} note="Booked, not yet checked in" />
+        <StatCard icon="queue" tone="amber" label="Waiting in queue" value={q.WAITING} note="Checked in, not yet called" />
+        <StatCard icon="scale" tone="blue" label="At the counter" value={q.CALLED + q.IN_SERVICE} note="Called or being inspected" />
+        <StatCard icon="clipboard-check" label="Inspected today" value={b.INSPECTED + b.COMPLETED} note="Inspection recorded" />
+        <StatCard icon="alert" tone="rose" label="No-shows" value={b.NO_SHOW} note="Marked absent today" />
+        <StatCard icon="close" tone="grey" label="Cancelled" value={b.CANCELLED} note="Cancelled for today" />
+      </StatGrid>
+    </>
   );
 }

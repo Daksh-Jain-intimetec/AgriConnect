@@ -16,7 +16,10 @@ public enum SettingDefinition {
     FARMER_VERIFICATION_ENABLED("farmer.verification.enabled", Type.BOOLEAN, 0, 0, null),
     ADVISOR_ENABLED("advisor.enabled", Type.BOOLEAN, 0, 0, null),
     PAYMENT_MAX_ATTEMPTS("payment.max-attempts", Type.INTEGER, 1, 10, "attempts"),
-    FORECAST_WINDOW_WEEKS("forecast.window-weeks", Type.INTEGER, 1, 26, "weeks");
+    FORECAST_WINDOW_WEEKS("forecast.window-weeks", Type.INTEGER, 1, 26, "weeks"),
+    OTP_EXPIRY_MINUTES("otp.expiry-minutes", Type.INTEGER, 1, 30, "minutes"),
+    OTP_MAX_ATTEMPTS("otp.max-attempts", Type.INTEGER, 1, 10, "attempts"),
+    OTP_RESEND_SECONDS("otp.resend-seconds", Type.INTEGER, 15, 600, "seconds");
 
     public enum Type { INTEGER, BOOLEAN }
 

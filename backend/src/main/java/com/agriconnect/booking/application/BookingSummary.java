@@ -15,6 +15,7 @@ import java.util.Optional;
 public record BookingSummary(Booking booking, Centre centre, Crop crop, Slot slot, Optional<FarmerContact> farmer,
                              Optional<QueueEntry> queue, Optional<Inspection> inspection) {
 
-    public record FarmerContact(long farmerId, String name, String mobile, String village, String district) {
+    public record FarmerContact(long farmerId, String farmerCode, String name, String mobile, String village,
+                                String district) {
     }
 }

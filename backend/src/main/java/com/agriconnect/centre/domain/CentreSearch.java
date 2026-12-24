@@ -1,5 +1,5 @@
 package com.agriconnect.centre.domain;
 
-/** Filters for the centre master list. A null field means "any". */
-public record CentreSearch(String text, String district, Boolean active) {
+/** Admin centre list filters. districtId narrows to one district; text matches name, code or address. */
+public record CentreSearch(String text, Long districtId, Boolean active) {
 }

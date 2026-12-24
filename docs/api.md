@@ -148,3 +148,31 @@ Status codes: 400 validation, 401 not signed in / expired / inactive, 403 wrong 
 | GET | `/api/centres/{id}/forecast?cropId=&days=` | Centre staff, admin | 409 `AI_NOT_ENABLED` when the gate is closed |
 | GET | `/api/admin/audit-log` | Admin | `actorId, action, entityType, entityId, from, to`, paged |
 | GET | `/api/admin/health` | Admin | uptime, database response, schema version, row counts |
+
+## Onboarding, locations and requirements (V6)
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | /api/locations/states | anyone | Active states for picklists |
+| GET | /api/locations/states/{id}/districts | anyone | |
+| GET | /api/locations/districts/{id}/villages | anyone | |
+| GET | /api/admin/locations/states (…/districts, …/villages) | admin | Includes inactive entries |
+| POST | /api/admin/locations/states, /states/{id}/districts | admin | `{name}` |
+| POST | /api/admin/locations/districts/{id}/villages | admin | `{names}` one per line or comma separated; returns `{added, skipped}` |
+| PUT | /api/admin/locations/{states\|districts\|villages}/{id} | admin | `{name, active}` |
+| GET | /api/farmer/mobile-verification | farmer | Status, masked number, resend time |
+| POST | /api/farmer/mobile-verification/send | farmer | Sends a code (`devCode` only in test mode) |
+| POST | /api/farmer/mobile-verification/verify | farmer | `{code}` |
+| POST | /api/farmer/land-records | farmer | multipart: surveyNumber, stateId, districtId, villageId, address, areaAcres, files |
+| POST | /api/farmer/land-records/{id}/resubmit | farmer | multipart: address, files (optional) |
+| POST | /api/farmer/land-records/{id}/documents | farmer | multipart: files (pending records only) |
+| GET | /api/land-records/{id}/documents/{docId} | owner or admin | Download |
+| GET | /api/admin/land-verification?status= | admin | Review queue |
+| POST | /api/admin/land-verification/{id}/approve, /reject | admin | Reject needs `{reason}` |
+| GET/PUT | /api/admin/users/{id}/details | admin | Edit user; farmers also place and verification status |
+| GET/POST | /api/crop-requirements | manager, admin | Publish notifies growers in the district |
+| POST | /api/crop-requirements/{id}/close | manager, admin | |
+| GET | /api/farmer/crop-requirements | farmer | Current requirements in the farmer's district |
+| GET | /api/reports/{type}/export?format=xlsx\|csv | manager, admin | xlsx is the default |
+
+Registration, profile and centre requests now take `stateId`, `districtId`, `villageId` instead of text. Centre codes are no longer sent; the server issues them.

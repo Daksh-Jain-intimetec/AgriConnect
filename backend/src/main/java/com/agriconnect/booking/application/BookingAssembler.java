@@ -83,7 +83,7 @@ public class BookingAssembler {
         return profiles.stream().filter(p -> userById.containsKey(p.userId()))
                 .collect(Collectors.toMap(FarmerProfile::id, p -> {
                     UserAccount u = userById.get(p.userId());
-                    return new FarmerContact(p.id(), u.fullName(), u.mobile(), p.village(), p.district());
+                    return new FarmerContact(p.id(), p.farmerCode(), u.fullName(), u.mobile(), p.village(), p.district());
                 }));
     }
 

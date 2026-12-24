@@ -37,7 +37,8 @@ export default function BookingDetailPanel({ detail, showFarmer = false }) {
             <>
               <dt>Farmer</dt>
               <dd>
-                {booking.farmer.name}, {booking.farmer.mobile}
+                {booking.farmer.name}
+                {booking.farmer.farmerCode ? <span className="muted reference"> {booking.farmer.farmerCode}</span> : null}, {booking.farmer.mobile}
                 {booking.farmer.village ? `, ${booking.farmer.village}` : ''} ({booking.farmer.district})
               </dd>
             </>

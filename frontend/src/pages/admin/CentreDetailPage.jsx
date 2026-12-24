@@ -22,7 +22,8 @@ export default function CentreDetailPage() {
             {centre.data.name} <small>({centre.data.code})</small>
           </h1>
           <p>
-            {centre.data.district} · <StatusBadge status={centre.data.status} />
+            {centre.data.place?.label ?? centre.data.district}
+            {centre.data.address ? ` · ${centre.data.address}` : ''} · <StatusBadge status={centre.data.status} />
           </p>
           <CentreCropsPanel centre={centre.data} />
           <CentreStaffPanel centre={centre.data} />

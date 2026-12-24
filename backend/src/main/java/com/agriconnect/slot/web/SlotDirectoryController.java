@@ -32,10 +32,11 @@ public class SlotDirectoryController {
 
     @GetMapping("/centres")
     public List<CentreOptionView> centres(@RequestParam(required = false) Long cropId,
-                                          @RequestParam(required = false) String district,
+                                          @RequestParam(required = false) Long stateId,
+                                          @RequestParam(required = false) Long districtId,
                                           @RequestParam(required = false) String q) {
         LocalDate today = LocalDate.now(clock);
-        var options = directory.centresFor(cropId, district, q);
+        var options = directory.centresFor(cropId, stateId, districtId, q);
         var gates = gate.statuses(options.stream().map(o -> o.centre().id()).toList());
         return options.stream()
                 .map(o -> CentreOptionView.from(o, today, AiStatusView.from(gates.get(o.centre().id()))))

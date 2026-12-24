@@ -5,6 +5,8 @@ import com.agriconnect.audit.domain.AuditRecorder;
 import com.agriconnect.centre.application.CentreAccessPolicy;
 import com.agriconnect.identity.domain.AuthenticatedUser;
 import com.agriconnect.reporting.domain.CsvWriter;
+import com.agriconnect.reporting.domain.XlsxWriter;
+import java.nio.charset.StandardCharsets;
 import com.agriconnect.reporting.domain.ReportFilter;
 import com.agriconnect.reporting.domain.ReportQueries;
 import com.agriconnect.reporting.domain.ReportType;
@@ -29,6 +31,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class ReportService {
+
+    /** Lets Excel recognise a CSV file as UTF-8. */
+    private static final String CSV_BOM = "\uFEFF";
 
     public static final int MAX_EXPORT_ROWS = 10_000;
     static final int DEFAULT_DAYS = 30;
@@ -58,7 +63,11 @@ public class ReportService {
     }
 
     @Transactional
-    public Export export(AuthenticatedUser user, String slug, ReportFilter filter) {
+    public Export export(AuthenticatedUser user, String slug, ReportFilter filter, String format) {
+        boolean csvFormat = "csv".equalsIgnoreCase(format);
+        if (format != null && !csvFormat && !"xlsx".equalsIgnoreCase(format)) {
+            throw ValidationException.single("format", "Choose xlsx or csv.");
+        }
         ReportType type = type(slug);
         ReportFilter checkedFilter = checked(user, type, filter);
         List<Map<String, Object>> rows = queries.reportRows(type, checkedFilter, MAX_EXPORT_ROWS + 1);
@@ -70,12 +79,18 @@ public class ReportService {
         for (Map<String, Object> row : rows) {
             values.add(type.columns().stream().map(c -> row.get(c.key())).toList());
         }
-        String csv = CsvWriter.write(type.columns().stream().map(ReportType.Column::label).toList(), values);
+        List<String> header = type.columns().stream().map(ReportType.Column::label).toList();
+        byte[] content = csvFormat
+                ? (CSV_BOM + CsvWriter.write(header, values)).getBytes(StandardCharsets.UTF_8)
+                : XlsxWriter.write(type.title(), header, values);
         audit.record(AuditEntry.of(user.userId(), "REPORT_EXPORTED", "Report", type.slug())
                 .withChange(null, Map.of("from", checkedFilter.from().toString(), "to", checkedFilter.to().toString(),
-                        "centreId", String.valueOf(checkedFilter.centreId()), "rows", rows.size())));
-        String name = "agriconnect-" + type.slug() + "-" + checkedFilter.from() + "-to-" + checkedFilter.to() + ".csv";
-        return new Export(name, csv, rows.size(), truncated);
+                        "centreId", String.valueOf(checkedFilter.centreId()), "rows", rows.size(),
+                        "format", csvFormat ? "csv" : "xlsx")));
+        String name = "agriconnect-" + type.slug() + "-" + checkedFilter.from() + "-to-" + checkedFilter.to()
+                + (csvFormat ? ".csv" : ".xlsx");
+        return new Export(name, content, csvFormat ? "text/csv;charset=UTF-8" : XlsxWriter.CONTENT_TYPE, rows.size(),
+                truncated);
     }
 
     public List<ReportType.Column> columns(String slug) {
@@ -112,6 +127,6 @@ public class ReportService {
         return new ReportFilter(from, to, filter.centreId(), filter.cropId(), status);
     }
 
-    public record Export(String fileName, String csv, int rows, boolean truncated) {
+    public record Export(String fileName, byte[] content, String contentType, int rows, boolean truncated) {
     }
 }

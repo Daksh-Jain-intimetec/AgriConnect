@@ -9,6 +9,8 @@ import com.agriconnect.centre.domain.RateConfig;
 import com.agriconnect.centre.domain.RateTerms;
 import com.agriconnect.identity.domain.Role;
 import com.agriconnect.identity.domain.UserAccount;
+import com.agriconnect.location.domain.LocationSelection;
+import com.agriconnect.location.web.LocationDtos.PlaceView;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -19,10 +21,11 @@ public final class CentreDtos {
     private CentreDtos() {
     }
 
-    public record CentreView(long id, String code, String name, String district, String location, String status) {
+    public record CentreView(long id, String code, String name, String district, PlaceView place, String address,
+                             String status) {
         public static CentreView from(Centre centre) {
-            return new CentreView(centre.id(), centre.code(), centre.name(), centre.district(), centre.location(),
-                    centre.active() ? "ACTIVE" : "INACTIVE");
+            return new CentreView(centre.id(), centre.code(), centre.name(), centre.district(),
+                    PlaceView.from(centre.location()), centre.address(), centre.active() ? "ACTIVE" : "INACTIVE");
         }
     }
 
@@ -36,7 +39,10 @@ public final class CentreDtos {
         }
     }
 
-    public record CentreRequest(String code, String name, String district, String location) {
+    public record CentreRequest(String name, Long stateId, Long districtId, Long villageId, String address) {
+        public LocationSelection place() {
+            return new LocationSelection(stateId, districtId, villageId);
+        }
     }
 
     public record StatusChangeRequest(boolean active, String reason) {

@@ -152,4 +152,19 @@ class BookingServiceTest {
         assertEquals(BookingStatus.NO_SHOW, f.bookingService.markNoShow(f.officer, booking.id(), "Did not come").status());
         assertNotEquals(0, f.audit.actions().stream().filter("BOOKING_NO_SHOW"::equals).count());
     }
+
+    @Test
+    void anUnverifiedFarmerCannotBookYet() {
+        var slot = f.slot(TOMORROW, "09:00", "10:00", "100");
+        f.farmers.save(f.farmers.findByUserId(f.farmer.userId()).orElseThrow().mobileChanged());
+
+        var mobile = assertThrows(ConflictException.class, () -> f.bookingService.book(f.farmer, slot.id(), qty("5")));
+        assertEquals("MOBILE_NOT_VERIFIED", mobile.code());
+
+        f.landVerified = false;
+        var land = assertThrows(ConflictException.class,
+                () -> f.bookingService.book(f.otherFarmer, slot.id(), qty("5")));
+        assertEquals("LAND_NOT_VERIFIED", land.code());
+        assertEquals(Quantity.of("100"), f.slots.findById(slot.id()).orElseThrow().remaining());
+    }
 }

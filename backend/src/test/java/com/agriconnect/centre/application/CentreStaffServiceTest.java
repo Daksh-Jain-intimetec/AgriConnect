@@ -13,6 +13,7 @@ import com.agriconnect.identity.domain.UserAccount;
 import com.agriconnect.shared.domain.ConflictException;
 import com.agriconnect.shared.domain.ForbiddenException;
 import com.agriconnect.shared.domain.ValidationException;
+import com.agriconnect.support.TestPlaces;
 import com.agriconnect.support.InMemoryCentreRepository;
 import com.agriconnect.support.InMemoryStaffAssignmentRepository;
 import com.agriconnect.support.InMemoryUserRepository;
@@ -54,7 +55,7 @@ class CentreStaffServiceTest {
         officer = user("Arjun", "9000000003", Role.PROCUREMENT_OFFICER);
         otherManager = user("Kiran", "9000000004", Role.CENTRE_MANAGER);
         user("Ravi", "9000000005", Role.FARMER);
-        centreId = centres.save(Centre.create("KNL-01", "Kurnool", "Kurnool", "Market yard")).id();
+        centreId = centres.save(Centre.create("INPC00001", "Kurnool", TestPlaces.KURNOOL, "Market yard")).id();
         assignments.save(StaffAssignment.assign(managerAccount.id(), centreId, false), admin.userId());
     }
 

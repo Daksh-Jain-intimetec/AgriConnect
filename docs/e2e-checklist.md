@@ -92,3 +92,17 @@ completed booking (put it back to 1000 afterwards).
 - [ ] Reports: a manager sees only their centres; Download CSV opens in Excel with names intact. Admin can choose All centres.
 - [ ] Demand forecast shows estimates at the enabled centre and "coming soon" elsewhere.
 - [ ] Admin dashboard, Audit log (filter by Payment) and System health load; a manager gets an access error on them.
+
+## Farmer onboarding and redesign (V6)
+
+1. Register a farmer: state, district and village are picklists, and changing the state clears the district and village. After saving you land on **Verify mobile**, and the dashboard shows the Farmer ID `KIS-…`.
+2. Try to book before verifying: the booking is refused with "verify your mobile number".
+3. Send the code. Find it in the back-end console (or on the page if `AGRICONNECT_OTP_SHOW_CODE=true`). Enter a wrong code once (you see the tries left), then the right one.
+4. Add a land record with a PDF or photo. Try a `.docx` file: it is refused. The dashboard now says the land is being checked.
+5. As admin, open **Land verification**, download the document, reject with a reason. As the farmer, see the reason, fix and resubmit. As admin, verify it. The farmer gets a notification and can now book.
+6. As admin, **Locations**: add villages in bulk to a district, rename one, turn one off; it disappears from the farmer's picklist.
+7. As admin, **Centre master**: add a centre without typing a code; it gets the next `INPC…` code.
+8. As admin, **Users and roles → Edit** a farmer: change the village and set the account to Verified with a reason.
+9. As manager, **Crop requirements**: publish a requirement for a crop the farmer grows. The farmer gets a notification and sees it on the dashboard under "Centres are buying".
+10. **Reports → Download Excel**: the file opens in Excel with a bold header row and filters.
+11. Hide the side panel with the button at the top left, reload: it stays hidden. On a phone-sized window it opens over the page and closes after choosing a page.

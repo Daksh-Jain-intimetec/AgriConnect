@@ -13,6 +13,7 @@ import com.agriconnect.crop.domain.Crop;
 import com.agriconnect.crop.domain.CropUnit;
 import com.agriconnect.crop.domain.QualityParameter;
 import com.agriconnect.farmer.domain.FarmerProfile;
+import com.agriconnect.farmer.domain.Onboarding;
 import com.agriconnect.identity.domain.AuthenticatedUser;
 import com.agriconnect.identity.domain.Role;
 import com.agriconnect.identity.domain.StaffAssignment;
@@ -36,7 +37,7 @@ import java.util.Set;
 import java.util.SplittableRandom;
 
 /**
- * One centre (KNL-01) accepting wheat at a rate, with a manager, an officer, two farmers and an unassigned
+ * One centre (INPC00001) accepting wheat at a rate, with a manager, an officer, two farmers and an unassigned
  * officer, wired to in-memory repositories. "Now" starts at 9 December 2026, 09:00 India time.
  */
 public final class OperationsFixture {
@@ -62,6 +63,8 @@ public final class OperationsFixture {
     public final RecordingNotifier notifier = new RecordingNotifier();
     public final InMemoryProcurementRepository procurements = new InMemoryProcurementRepository();
     public final InMemoryPaymentRepository payments = new InMemoryPaymentRepository();
+    /** Whether farmers count as having a verified land record; booking applies the real onboarding rule. */
+    public boolean landVerified = true;
     /** Assessment ids passed to the booking service, in order. */
     public final List<Long> linkedAssessments = new java.util.ArrayList<>();
 
@@ -70,7 +73,8 @@ public final class OperationsFixture {
     public final BookingAssembler assembler = new BookingAssembler(centres, crops, slots, farmers, users, queue,
             inspections);
     public final BookingService bookingService = new BookingService(farmers, slots, centres, crops, centreCrops, rates,
-            bookings, access, policy, audit, notifier, (assessmentId, booking) -> linkedAssessments.add(assessmentId), clock,
+            bookings, access, policy, audit, notifier, (assessmentId, booking) -> linkedAssessments.add(assessmentId),
+            p -> new Onboarding(true, p.isVerified(), false, 1, landVerified, false).requireCanBook(), clock,
             new SplittableRandom(7));
     public final BookingQueryService bookingQueries = new BookingQueryService(bookings, farmers, users, queue,
             assembler, access, policy, clock);
@@ -101,11 +105,11 @@ public final class OperationsFixture {
         strangerOfficer = user("Ravi", "ravi@example.test", "9000000004", Role.PROCUREMENT_OFFICER);
         farmer = user("Lakshmi", "lakshmi@example.test", "9000000005", Role.FARMER);
         otherFarmer = user("Suresh", "suresh@example.test", "9000000006", Role.FARMER);
-        farmers.save(FarmerProfile.newlyRegistered(farmer.userId(), "Nandyal", "Kurnool", "Andhra Pradesh"));
-        farmers.save(FarmerProfile.newlyRegistered(otherFarmer.userId(), "Dhone", "Kurnool", "Andhra Pradesh"));
+        farmers.save(FarmerProfile.newlyRegistered(farmer.userId(), "KIS-00001", TestPlaces.NANDYAL).mobileVerified(clock.instant()));
+        farmers.save(FarmerProfile.newlyRegistered(otherFarmer.userId(), "KIS-00002", TestPlaces.DHONE).mobileVerified(clock.instant()));
 
-        centreId = centres.save(Centre.create("KNL-01", "Kurnool Yard", "Kurnool", "Market yard")).id();
-        otherCentreId = centres.save(Centre.create("ATP-01", "Anantapur Yard", "Anantapur", "Yard")).id();
+        centreId = centres.save(Centre.create("INPC00001", "Kurnool Yard", TestPlaces.KURNOOL, "Market yard")).id();
+        otherCentreId = centres.save(Centre.create("INPC00002", "Anantapur Yard", TestPlaces.ANANTAPUR, "Yard")).id();
         wheatId = crops.save(Crop.create("WHEAT", "Wheat", CropUnit.QUINTAL, List.of(
                 new QualityParameter("moisture", "Moisture", "%", BigDecimal.ZERO, new BigDecimal("40")),
                 new QualityParameter("foreignMatter", "Foreign matter", "%", BigDecimal.ZERO, new BigDecimal("20"))))).id();

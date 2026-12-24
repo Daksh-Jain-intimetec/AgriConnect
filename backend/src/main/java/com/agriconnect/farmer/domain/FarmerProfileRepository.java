@@ -18,5 +18,8 @@ public interface FarmerProfileRepository {
      */
     Optional<FarmerProfile> lockByUserId(long userId);
 
+    /** Users of active, not-rejected farmers in the district who have declared the crop. */
+    List<Long> activeUserIdsGrowing(long districtId, long cropId);
+
     FarmerProfile save(FarmerProfile profile);
 }

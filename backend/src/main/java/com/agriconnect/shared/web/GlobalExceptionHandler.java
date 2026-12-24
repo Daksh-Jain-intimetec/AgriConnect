@@ -18,6 +18,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -65,6 +67,18 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiError> handleUnreadable(Exception ex) {
         return ResponseEntity.badRequest()
                 .body(ApiError.of(400, "MALFORMED_REQUEST", "The request could not be read. Check the field formats."));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ApiError> handleTooLarge(MaxUploadSizeExceededException ex) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(ApiError.of(413, "FILE_TOO_LARGE", "Files can be at most 5 MB each."));
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    ResponseEntity<ApiError> handleMultipart(MultipartException ex) {
+        return ResponseEntity.badRequest()
+                .body(ApiError.of(400, "MALFORMED_REQUEST", "The upload could not be read. Try again."));
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)

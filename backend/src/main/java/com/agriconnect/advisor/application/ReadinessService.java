@@ -21,6 +21,7 @@ import com.agriconnect.booking.domain.ReadinessLink;
 import com.agriconnect.centre.application.CentreAccessPolicy;
 import com.agriconnect.crop.domain.Crop;
 import com.agriconnect.crop.domain.CropRepository;
+import com.agriconnect.farmer.domain.BookingEligibility;
 import com.agriconnect.farmer.domain.FarmerProfile;
 import com.agriconnect.farmer.domain.FarmerProfileRepository;
 import com.agriconnect.identity.domain.AuthenticatedUser;
@@ -70,6 +71,7 @@ public class ReadinessService implements ReadinessLink {
     private final BookingRepository bookings;
     private final CentreAccessPolicy access;
     private final SettingsReader settings;
+    private final BookingEligibility eligibility;
     private final Clock clock;
     private final ReadinessAdvisor advisor = ReadinessAdvisor.standard();
     private final SlotRanker ranker = new SlotRanker(advisor);
@@ -77,7 +79,8 @@ public class ReadinessService implements ReadinessLink {
     public ReadinessService(AssessmentRepository assessments, RuleSetRepository ruleSets, AdvisorQueries history,
                             AiGateService gate, SlotDirectoryService directory, SlotRepository slots,
                             CropRepository crops, FarmerProfileRepository farmers, BookingRepository bookings,
-                            CentreAccessPolicy access, SettingsReader settings, Clock clock) {
+                            CentreAccessPolicy access, SettingsReader settings, BookingEligibility eligibility,
+                            Clock clock) {
         this.assessments = assessments;
         this.ruleSets = ruleSets;
         this.history = history;
@@ -89,6 +92,7 @@ public class ReadinessService implements ReadinessLink {
         this.bookings = bookings;
         this.access = access;
         this.settings = settings;
+        this.eligibility = eligibility;
         this.clock = clock;
     }
 
@@ -96,6 +100,7 @@ public class ReadinessService implements ReadinessLink {
     @Transactional
     public Assessment assess(AuthenticatedUser user, ReadinessInput input) {
         FarmerProfile farmer = farmerOf(user);
+        eligibility.requireCanBook(farmer);
         requireAdvisorOn();
         new com.agriconnect.shared.domain.Validator()
                 .required("centreId", input.centreId(), "Centre")

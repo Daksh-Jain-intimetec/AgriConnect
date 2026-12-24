@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import DataTable from '../../components/DataTable.jsx';
 import FormField from '../../components/FormField.jsx';
+import LocationFields, { EMPTY_PLACE, placeBody, placeValues, validatePlace } from '../../components/LocationFields.jsx';
 import Pagination from '../../components/Pagination.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { ErrorMessage, Success } from '../../components/PageState.jsx';
@@ -11,8 +12,9 @@ import { useForm } from '../../hooks/useForm.js';
 import * as rules from '../../hooks/validation.js';
 
 export default function CentreMasterPage() {
-  const [filters, setFilters] = useState({ q: '', district: '', status: '', page: 0 });
-  const centres = useApiData('/api/admin/centres', { ...filters, size: 20 });
+  const [filters, setFilters] = useState({ q: '', stateId: '', districtId: '', status: '', page: 0 });
+  const { stateId, ...query } = filters;
+  const centres = useApiData('/api/admin/centres', { ...query, size: 20 });
   const [editing, setEditing] = useState(null);
   const [message, setMessage] = useState(null);
   const [actionError, setActionError] = useState(null);
@@ -45,15 +47,21 @@ export default function CentreMasterPage() {
       <section className="panel" aria-labelledby="centre-list-title">
         <h2 id="centre-list-title">Procurement centres</h2>
         <p>Open a centre to set the crops it accepts, its rates and its staff.</p>
-        <div className="grid-3">
-          <FormField label="Search name, code or location" name="q" value={filters.q} onChange={setFilter} />
-          <FormField label="District" name="district" value={filters.district} onChange={setFilter} />
+        <div className="grid-2">
+          <FormField label="Search name, code or address" name="q" value={filters.q} onChange={setFilter} />
           <FormField as="select" label="Status" name="status" value={filters.status} onChange={setFilter}>
             <option value="">Any status</option>
             <option value="ACTIVE">Active</option>
             <option value="INACTIVE">Inactive</option>
           </FormField>
         </div>
+        <LocationFields
+          filter
+          village="none"
+          className="grid-2"
+          value={{ stateId: filters.stateId, districtId: filters.districtId, villageId: '' }}
+          onChange={(patch) => setFilters((f) => ({ ...f, ...patch, page: 0 }))}
+        />
         <Success>{message}</Success>
         <ErrorMessage error={actionError} />
         <DataTable
@@ -66,8 +74,8 @@ export default function CentreMasterPage() {
           columns={[
             { key: 'code', header: 'Code' },
             { key: 'name', header: 'Name', render: (r) => <Link to={`/admin/centres/${r.id}`}>{r.name}</Link> },
-            { key: 'district', header: 'District' },
-            { key: 'location', header: 'Location' },
+            { key: 'place', header: 'Place', render: (r) => r.place?.label ?? r.district },
+            { key: 'address', header: 'Address' },
             { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
             {
               key: 'actions',
@@ -95,21 +103,21 @@ export default function CentreMasterPage() {
   );
 }
 
-const EMPTY = { code: '', name: '', district: '', location: '' };
+const EMPTY = { name: '', address: '', ...EMPTY_PLACE };
 
 function CentreForm({ centre, onSaved, onCancel }) {
   const { api } = useAuth();
   const isNew = !centre;
-  const form = useForm(centre ? { ...EMPTY, ...centre } : EMPTY, (v) => ({
-    code: isNew ? rules.required(v.code, 'Centre code') : undefined,
+  const start = centre ? { name: centre.name, address: centre.address ?? '', ...placeValues(centre.place) } : EMPTY;
+  const form = useForm(start, (v) => ({
     name: rules.required(v.name, 'Centre name'),
-    district: rules.required(v.district, 'District'),
-    location: rules.required(v.location, 'Location'),
+    address: rules.required(v.address, 'Address'),
+    ...validatePlace(v, { village: false }),
   }));
   const field = (name) => ({ name, value: form.values[name], onChange: form.onChange, error: form.errors[name] });
 
   const onSubmit = form.submit(async (values) => {
-    const body = { code: values.code, name: values.name, district: values.district, location: values.location };
+    const body = { name: values.name, address: values.address, ...placeBody(values) };
     const saved = isNew ? await api.post('/api/admin/centres', body) : await api.put(`/api/admin/centres/${centre.id}`, body);
     form.setValues(EMPTY);
     onSaved(saved, isNew);
@@ -120,11 +128,22 @@ function CentreForm({ centre, onSaved, onCancel }) {
       <h2 id="centre-form-title">{isNew ? 'Add a centre' : `Edit ${centre.name}`}</h2>
       <form onSubmit={onSubmit} noValidate>
         <div className="grid-2">
-          <FormField label="Centre code" hint="Unique, for example KNL-01. Cannot change later." disabled={!isNew} {...field('code')} />
+          <FormField
+            label="Centre code"
+            name="code"
+            value={isNew ? 'Given automatically' : centre.code}
+            disabled
+            hint={isNew ? 'The next code, such as INPC00004, is given when you save.' : 'Codes never change.'}
+          />
           <FormField label="Name" {...field('name')} />
-          <FormField label="District" {...field('district')} />
-          <FormField label="Location" {...field('location')} />
         </div>
+        <LocationFields
+          village="optional"
+          value={form.values}
+          errors={form.errors}
+          onChange={(patch) => form.setValues((v) => ({ ...v, ...patch }))}
+        />
+        <FormField label="Address" hint="Street, landmark or market yard." {...field('address')} />
         <ErrorMessage error={form.formError} />
         <span className="actions">
           <button type="submit" className="button" disabled={form.submitting}>

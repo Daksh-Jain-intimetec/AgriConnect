@@ -6,7 +6,8 @@ import { ErrorMessage, Success } from '../../components/PageState.jsx';
 import Pagination from '../../components/Pagination.jsx';
 import StatusBadge, { humanise } from '../../components/StatusBadge.jsx';
 import { useApiData } from '../../hooks/useApiData.js';
-import { addDaysIso, todayIso } from '../../utils/format.js';
+import Icon from '../../components/Icon.jsx';
+import { addDaysIso, saveBlob, todayIso } from '../../utils/format.js';
 
 const REPORTS = {
   bookings: ['Bookings', ['CONFIRMED', 'CANCELLED', 'CHECKED_IN', 'NO_SHOW', 'INSPECTED', 'COMPLETED']],
@@ -15,7 +16,7 @@ const REPORTS = {
 };
 const STATUS_COLUMN = 'status';
 
-/** Filterable reports with CSV download (FR-11.5). Managers see their centres; admins can see all. */
+/** Filterable reports with Excel (and CSV) download (FR-11.5). Managers see their centres; admins can see all. */
 export default function ReportsPage() {
   const { user, api } = useAuth();
   const isAdmin = user.roles.includes('ADMIN');
@@ -36,17 +37,16 @@ export default function ReportsPage() {
     setPage(0);
   };
 
-  const download = async () => {
+  const download = async (format) => {
     setError(null);
     setMessage(null);
     try {
-      const { blob, fileName, truncated } = await api.download(`/api/reports/${type}/export`, { ...filters, centreId: centreId || undefined });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      a.click();
-      URL.revokeObjectURL(url);
+      const { blob, fileName, truncated } = await api.download(`/api/reports/${type}/export`, {
+        ...filters,
+        centreId: centreId || undefined,
+        format,
+      });
+      saveBlob(blob, fileName);
       setMessage(truncated ? 'Downloaded the first 10,000 rows. Narrow the dates for the rest.' : `Downloaded ${fileName}.`);
     } catch (e) {
       setError(e);
@@ -57,6 +57,7 @@ export default function ReportsPage() {
   return (
     <>
       <h1>Reports</h1>
+      <section className="panel">
       <div className="grid-3">
         <FormField as="select" label="Report" name="type" value={type} onChange={(e) => { setType(e.target.value); setFilters((f) => ({ ...f, status: '' })); setPage(0); }}>
           {Object.entries(REPORTS).map(([key, [label]]) => (
@@ -93,17 +94,23 @@ export default function ReportsPage() {
         </FormField>
       </div>
       <div className="actions">
-        <button type="button" className="button button--secondary" onClick={download} disabled={!ready}>
+        <button type="button" className="button" onClick={() => download('xlsx')} disabled={!ready}>
+          <Icon name="download" size={18} /> Download Excel
+        </button>
+        <button type="button" className="button button--secondary" onClick={() => download('csv')} disabled={!ready}>
           Download CSV
         </button>
       </div>
       <Success>{message}</Success>
       <ErrorMessage error={error} />
+      </section>
+      <section className="panel">
       {ready ? (
         <ReportResults type={type} query={query} onPage={setPage} />
       ) : (
         <p className="state state--empty">{centres.loading ? 'Loading…' : 'You are not assigned to any centre yet.'}</p>
       )}
+      </section>
     </>
   );
 }
